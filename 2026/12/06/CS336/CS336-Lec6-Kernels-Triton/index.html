@@ -1,0 +1,862 @@
+<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>CS336 Language Modeling: Kernels and Triton (Lecture 6) | Life is not a race, but a journey</title><meta name="author" content="Xiang Li"><meta name="copyright" content="Xiang Li"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="Notes on CS336 Lecture 6. A hardware-level review of GPUs (warps, occupancy, bank conflicts, coalescing, wave quantization), how to benchmark and profile, and four hand-written Triton kernels, GeLU, s">
+<meta property="og:type" content="article">
+<meta property="og:title" content="CS336 Language Modeling: Kernels and Triton (Lecture 6)">
+<meta property="og:url" content="https://blog.li-xiang.xyz/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/index.html">
+<meta property="og:site_name" content="Life is not a race, but a journey">
+<meta property="og:description" content="Notes on CS336 Lecture 6. A hardware-level review of GPUs (warps, occupancy, bank conflicts, coalescing, wave quantization), how to benchmark and profile, and four hand-written Triton kernels, GeLU, s">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png">
+<meta property="article:published_time" content="2026-12-06T19:45:00.000Z">
+<meta property="article:modified_time" content="2026-12-07T00:58:54.187Z">
+<meta property="article:author" content="Xiang Li">
+<meta property="article:tag" content="AI">
+<meta property="article:tag" content="CS336">
+<meta property="article:tag" content="CUDA">
+<meta property="article:tag" content="GPU">
+<meta property="article:tag" content="LLM">
+<meta property="article:tag" content="Stanford">
+<meta property="article:tag" content="Study Notes">
+<meta property="article:tag" content="Triton">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "CS336 Language Modeling: Kernels and Triton (Lecture 6)",
+  "url": "https://blog.li-xiang.xyz/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/",
+  "image": "https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png",
+  "datePublished": "2026-12-06T19:45:00.000Z",
+  "dateModified": "2026-12-07T00:58:54.187Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Xiang Li",
+      "url": "https://blog.li-xiang.xyz"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="https://blog.li-xiang.xyz/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="stylesheet" href="/css/index.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!true && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: 'Copy Successful',
+    error: 'Copy Failed',
+    noSupport: 'Browser Not Supported'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: 'Just now',
+    min: 'minutes ago',
+    hour: 'hours ago',
+    day: 'days ago',
+    month: 'months ago'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid/dist/infinitegrid.min.js',
+    buttonText: 'Load More'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: true,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'CS336 Language Modeling: Kernels and Triton (Lecture 6)',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/site-widgets.css?v=align3"><meta name="generator" content="Hexo 8.1.1"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="https://pica.zhimg.com/80/v2-b6830c2136b7784c0aba649af7ec2867_1440w.jpeg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">Articles</div><div class="length-num">65</div></a><a href="/tags/"><div class="headline">Tags</div><div class="length-num">124</div></a><a href="/categories/"><div class="headline">Categories</div><div class="length-num">17</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> Home</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> Archives</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> Tags</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> Categories</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-list"></i><span> List</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/List/music/"><i class="fa-fw fas fa-music"></i><span> Music</span></a></li><li><a class="site-page child" href="/List/gallery/"><i class="fa-fw fa fa-image"></i><span> Album</span></a></li><li><a class="site-page child" href="/List/movies/"><i class="fa-fw fas fa-video"></i><span> Videos</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/books/"><i class="fa-fw fas fa-book"></i><span> Books</span></a></div><div class="menus_item"><a class="site-page" href="/link/"><i class="fa-fw fas fa-link"></i><span> Link</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> About</span></a></div><div class="menus_item"><a class="site-page" href="/guestbook/"><i class="fa-fw fas fa-comment-dots"></i><span> Guestbook</span></a></div><div class="menus_item"><a class="site-page" target="_blank" rel="noopener" href="https://li-xiang.xyz"><i class="fa-fw fas fa-globe"></i><span> Main site</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">Life is not a race, but a journey</span></a><a class="nav-page-title" href="/"><span class="site-name">CS336 Language Modeling: Kernels and Triton (Lecture 6)</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  Back to Home</span></span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> Home</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> Archives</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> Tags</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> Categories</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-list"></i><span> List</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/List/music/"><i class="fa-fw fas fa-music"></i><span> Music</span></a></li><li><a class="site-page child" href="/List/gallery/"><i class="fa-fw fa fa-image"></i><span> Album</span></a></li><li><a class="site-page child" href="/List/movies/"><i class="fa-fw fas fa-video"></i><span> Videos</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/books/"><i class="fa-fw fas fa-book"></i><span> Books</span></a></div><div class="menus_item"><a class="site-page" href="/link/"><i class="fa-fw fas fa-link"></i><span> Link</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> About</span></a></div><div class="menus_item"><a class="site-page" href="/guestbook/"><i class="fa-fw fas fa-comment-dots"></i><span> Guestbook</span></a></div><div class="menus_item"><a class="site-page" target="_blank" rel="noopener" href="https://li-xiang.xyz"><i class="fa-fw fas fa-globe"></i><span> Main site</span></a></div></div><!-- Language switch button styled like menu item--><div class="menus_items lang-switch"><div class="menus_item"><a class="site-page lang-toggle" href="/zh/"><i class="fas fa-language fa-fw"></i><span> 中文</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">CS336 Language Modeling: Kernels and Triton (Lecture 6)</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">Created</span><time class="post-meta-date-created" datetime="2026-12-06T19:45:00.000Z" title="Created 2026-12-06 14:45:00">2026-12-06</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">Updated</span><time class="post-meta-date-updated" datetime="2026-12-07T00:58:54.187Z" title="Updated 2026-12-06 19:58:54">2026-12-06</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/Stanford-CS336/">Stanford CS336</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">Word Count:</span><span class="word-count">2.9k</span><span class="post-meta-separator">|</span><i class="far fa-clock fa-fw post-meta-icon"></i><span class="post-meta-label">Reading Time:</span><span>18mins</span></span><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">Post Views:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h1 id="cs336-lec6-kernels-triton">CS336-Lec6 Kernels, Triton</h1>
+<p>The previous lecture was about why GPUs are fast and why they are
+slow. This one is about writing kernels. The one sentence I took away:
+<strong>the programming model (grid, block, thread) makes a program
+correct, and the hardware details (SMs, warps, the memory levels) decide
+how fast it runs</strong>. Writing a Triton kernel also follows a single
+recipe: read data in from HBM, do everything you can inside the block in
+one go, and write the result back.</p>
+<p>The post has four parts: a hardware-level review of GPUs,
+benchmarking and profiling, three implementations of GeLU, and finally
+four kernels written in Triton. The “Where I got stuck” blocks are
+questions I actually asked while watching the lecture.</p>
+<h2 id="gpu-review-programming-model-and-hardware">GPU review:
+programming model and hardware</h2>
+<h3 id="five-concepts-split-into-software-and-hardware">Five concepts,
+split into software and hardware</h3>
+<p>On the hardware side, a GPU is a set of <strong>SMs</strong>
+(Streaming Multiprocessors) plus the <strong>HBM</strong> next to them.
+Each SM has its own registers and a piece of shared memory. The closer a
+memory is to the compute units, the faster and the smaller it is.</p>
+<figure>
+<img
+src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/01-gpu-hardware.png"
+alt="GPU hardware: each SM has its own registers and L1 + shared memory, all SMs share L2, and HBM sits off the chip. Source: CS336 Lecture 6" />
+<figcaption aria-hidden="true">GPU hardware: each SM has its own
+registers and L1 + shared memory, all SMs share L2, and HBM sits off the
+chip. Source: CS336 Lecture 6</figcaption>
+</figure>
+<p>The programming model uses a different vocabulary. One kernel launch
+is a <strong>grid</strong>, a grid contains many <strong>thread
+blocks</strong> (the PTX docs call them CTAs), and a block contains
+threads.</p>
+<figure>
+<img
+src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/02-grid-thread-blocks.png"
+alt="The programming model: a grid is made of thread blocks (CTAs), and each block is a group of threads. Source: NVIDIA PTX documentation, via CS336 Lecture 6" />
+<figcaption aria-hidden="true">The programming model: a grid is made of
+thread blocks (CTAs), and each block is a group of threads. Source:
+NVIDIA PTX documentation, via CS336 Lecture 6</figcaption>
+</figure>
+<p>This is how I remember them: grid, block and thread are what you
+write programs with, while SM and warp belong to the hardware.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Side</th>
+<th>What it is</th>
+<th>Memory it maps to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>grid</td>
+<td>software</td>
+<td>all the blocks of one kernel launch</td>
+<td>HBM</td>
+</tr>
+<tr>
+<td>thread block</td>
+<td>software</td>
+<td>a group of threads sharing one piece of shared memory</td>
+<td>shared memory</td>
+</tr>
+<tr>
+<td>thread</td>
+<td>software</td>
+<td>the smallest unit, processes a small piece of data</td>
+<td>registers</td>
+</tr>
+<tr>
+<td>SM</td>
+<td>hardware</td>
+<td>like a CPU core, where instructions actually run</td>
+<td>holds both the registers and the shared memory</td>
+</tr>
+<tr>
+<td>warp</td>
+<td>hardware</td>
+<td>the SM’s scheduling unit, 32 threads executing the same instruction
+together</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>The two sets of concepts connect like this:</p>
+<ul>
+<li>A block lives entirely on one SM and cannot span SMs, because it
+uses that SM’s local shared memory.</li>
+<li>An SM can hold several blocks at once. How many depends on which of
+three resources runs out first: registers, warp slots, or shared
+memory.</li>
+<li>Once a block is on an SM it is cut into warps, and the SM switches
+among the warps residing on it.</li>
+<li>The blocks of a grid are spread across all SMs. That is where the
+parallelism comes from.</li>
+</ul>
+<p>The numbers:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>Value</th>
+<th>Decided by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 warp</td>
+<td>32 threads</td>
+<td>hardware</td>
+</tr>
+<tr>
+<td>Capacity of 1 SM</td>
+<td>64 warp slots, 65536 registers, about 200 KB of shared memory</td>
+<td>hardware</td>
+</tr>
+<tr>
+<td>SMs per GPU</td>
+<td>A100 108, H100 132, B200 148</td>
+<td>hardware</td>
+</tr>
+<tr>
+<td>1 block</td>
+<td>at most 1024 threads, usually a multiple of 32</td>
+<td>you</td>
+</tr>
+<tr>
+<td>1 grid</td>
+<td>ceil(total work / work per block) blocks</td>
+<td>you</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Where I got stuck</strong>: Does an SM hold only one block?
+Can a block be too big to fit on an SM?</p>
+<p>The constraint goes one way: a block can only be on one SM, but an SM
+can hold several blocks. A block that does not fit is also a real case.
+If a single block needs more registers or shared memory than one SM has,
+the kernel simply fails to launch. This is also why matmul needs tiling
+later: a whole matrix does not fit in one SM’s shared memory.</p>
+</blockquote>
+<h3 id="warps-and-control-divergence">Warps and control divergence</h3>
+<p>A warp is a group of 32 threads within a block, and it is the SM’s
+scheduling unit: the 32 threads execute the same instruction every
+cycle, only on different data.</p>
+<ul>
+<li><strong>Control divergence</strong>: when threads in the same warp
+take different branches of an if/else, the SM has to run A first
+(threads on B idle), then B (threads on A idle). The cost is the sum of
+both branches.</li>
+<li>The fix: write kernels branch-free with masks, max and the like, for
+example Triton’s <code>tl.load(mask=...)</code>.</li>
+<li>An SM holds many warps at once and switches to another one when a
+warp is waiting on an HBM read or write. Switching is free because every
+warp keeps its own registers the whole time, so nothing has to be saved
+or restored.</li>
+</ul>
+<h3 id="occupancy-registers-are-the-scarce-resource">Occupancy:
+registers are the scarce resource</h3>
+<p>How many blocks fit on an SM depends on which of warp slots,
+registers and shared memory runs out first. The number of warps actually
+residing on the SM divided by 64 is the <strong>occupancy</strong>.</p>
+<ul>
+<li>Low occupancy is not necessarily slow. Thread coarsening lets each
+thread process several elements, which lowers occupancy but can raise
+total throughput.</li>
+<li>If a single block needs more than one SM can offer, the kernel fails
+to launch.</li>
+</ul>
+<p>The example from the lecture: 128 threads per block and 160 registers
+per thread. The SM can hold only 3 blocks, 12 warps in total, an
+occupancy of about 19%.</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># What we want to run</span></span><br><span class="line">num_threads_per_block = <span class="number">128</span></span><br><span class="line">num_registers_per_thread = <span class="number">160</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># What hardware offers</span></span><br><span class="line">max_registers = <span class="number">65536</span>  <span class="comment"># Registers allowed per SM</span></span><br><span class="line">max_warps = <span class="number">64</span>         <span class="comment"># Concurrent warps allowed per SM</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># What we can run at once</span></span><br><span class="line"><span class="keyword">assert</span> num_registers_per_thread &lt;= <span class="number">255</span></span><br><span class="line">num_registers_per_block = num_threads_per_block * num_registers_per_thread  <span class="comment"># 20480</span></span><br><span class="line">num_blocks = max_registers // num_registers_per_block  <span class="comment"># Limited by registers: 3</span></span><br><span class="line">num_warps = num_blocks * num_threads_per_block / <span class="number">32</span>    <span class="comment"># 12</span></span><br><span class="line">occupancy = num_warps / max_warps                      <span class="comment"># 0.1875</span></span><br></pre></td></tr></table></figure>
+<h3 id="bank-conflicts-and-swizzling">Bank conflicts and swizzling</h3>
+<p>Shared memory is divided into 32 banks. In one cycle a bank can serve
+only one thread, so threads that hit the same bank have to queue. The
+worst case is a matrix whose rows each span all 32 banks: 32 threads
+reading the same column all land on one bank.</p>
+<p>Matmul reads A by rows and B by columns, so with a plain layout one
+of the two always conflicts. The fix is <strong>swizzling</strong>:
+store element (r, c) at position <code>c XOR r</code> of row r, so that
+every row and every column touches each bank only once.</p>
+<figure>
+<img
+src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/03-swizzling.png"
+alt="(a) With a plain layout, reading a column sends every thread to the same bank. (b) After swizzling, the elements of a column are spread over different banks. Only 8 banks are drawn to keep it readable; the real number is 32. Drawn by me" />
+<figcaption aria-hidden="true">(a) With a plain layout, reading a column
+sends every thread to the same bank. (b) After swizzling, the elements
+of a column are spread over different banks. Only 8 banks are drawn to
+keep it readable; the real number is 32. Drawn by me</figcaption>
+</figure>
+<h3 id="memory-coalescing">Memory coalescing</h3>
+<p>HBM is accessed in units of 128 bytes. We want the 32 threads of a
+warp to access contiguous addresses at the same time (32 × 4 bytes is
+exactly 128 bytes), so that the accesses merge into one transaction and
+every byte fetched is used.</p>
+<h3 id="block-occupancy-and-wave-quantization">Block occupancy and wave
+quantization</h3>
+<p>A grid usually has far more blocks than the GPU can hold at once, so
+they are scheduled batch by batch. Each batch is a
+<strong>wave</strong>.</p>
+<p>If the number of blocks is not a multiple of the wave capacity, some
+SMs sit idle in the last wave. A B200 has 148 SMs. Launch 160 blocks and
+the first wave has 148 while the second has only 12: 8% more work,
+almost twice the time.</p>
+<figure>
+<img
+src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/04-wave-quantization.png"
+alt="Blocks are scheduled in waves. The last wave (the tail) is not full, so part of the SMs are idle. Source: NVIDIA developer blog, via CS336 Lecture 6" />
+<figcaption aria-hidden="true">Blocks are scheduled in waves. The last
+wave (the tail) is not full, so part of the SMs are idle. Source: NVIDIA
+developer blog, via CS336 Lecture 6</figcaption>
+</figure>
+<p>The fix is to make the number of blocks fill whole waves. When there
+are many waves, a partly empty last wave hardly matters. The 148 and 160
+example is simplified to one block per SM; in reality an SM can hold
+several blocks.</p>
+<blockquote>
+<p><strong>Summary</strong>: the programming model has three levels,
+grid (HBM), block (shared memory) and thread (registers), and it gives
+you correctness. Hardware details such as warps, occupancy, bank
+conflicts and coalescing decide performance.</p>
+</blockquote>
+<h2 id="benchmarking-and-profiling">Benchmarking and profiling</h2>
+<p>The recipe from the lecture is plain: benchmark and profile, change
+the code, benchmark and profile again.</p>
+<h3 id="benchmarking">Benchmarking</h3>
+<ul>
+<li>A benchmark measures end-to-end wall-clock time. It is good for
+comparing implementations and seeing how time scales with size, but it
+does not tell you where the time goes.</li>
+<li>Warm up first, because the first call includes compilation.</li>
+<li><code>torch.cuda.synchronize()</code>: the GPU runs asynchronously,
+so wait for it to finish before stopping the clock.</li>
+<li>Run several trials and average, timing with CUDA events.</li>
+<li>For matmul, time is roughly constant at small dimensions and then
+grows about as <span class="math inline">\(N^3\)</span>.</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">start_event = torch.cuda.Event(enable_timing=<span class="literal">True</span>)</span><br><span class="line">end_event = torch.cuda.Event(enable_timing=<span class="literal">True</span>)</span><br><span class="line">start_event.record()</span><br><span class="line">run()</span><br><span class="line">end_event.record()</span><br><span class="line">torch.cuda.synchronize()  <span class="comment"># wait until the GPU has really finished</span></span><br><span class="line">times.append(start_event.elapsed_time(end_event))</span><br></pre></td></tr></table></figure>
+<h3 id="profiling">Profiling</h3>
+<ul>
+<li>A profile shows where the time is spent and which CUDA kernels are
+actually called.</li>
+<li>The tool is PyTorch’s built-in profiler. The assignment uses nsight
+for more detail.</li>
+<li>The same operation calls different kernels at different sizes, for
+example matmul at dim=128 versus dim=2048.</li>
+<li>The kernel name itself carries information. In
+<code>cutlass3x_sm100_simt_sgemm_f32_..._64x64x16_...</code>, cutlass is
+NVIDIA’s linear algebra library, sm100 is the Blackwell architecture
+(B200), f32 is float32, and 64x64x16 is the tile shape.</li>
+</ul>
+<h2 id="three-implementations-of-gelu-why-fusion-matters">Three
+implementations of GeLU: why fusion matters</h2>
+<p>GeLU is <span class="math inline">\(x \cdot \Phi(x)\)</span>,
+computed elementwise, where <span class="math inline">\(\Phi\)</span> is
+the cumulative distribution function of the standard normal. The lecture
+uses the tanh approximation:</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="number">0.5</span> * x * (<span class="number">1</span> + torch.tanh(<span class="number">0.79788456</span> * (x + <span class="number">0.044715</span> * x * x * x)))</span><br></pre></td></tr></table></figure>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Implementation</th>
+<th>Kernels</th>
+<th>HBM reads and writes</th>
+<th>Speed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>naive (the PyTorch line above)</td>
+<td>one per operation, seven or eight in total</td>
+<td>one read and write per operation</td>
+<td>slow</td>
+</tr>
+<tr>
+<td>builtin (<code>F.gelu</code>)</td>
+<td>1</td>
+<td>one read, one write</td>
+<td>fast</td>
+</tr>
+<tr>
+<td>compiled (<code>torch.compile(naive_gelu)</code>)</td>
+<td>1</td>
+<td>one read, one write</td>
+<td>fast</td>
+</tr>
+</tbody>
+</table>
+<p>All three do the same amount of computation. <strong>What gets saved
+is HBM traffic</strong>, and that is kernel fusion.
+<code>torch.compile</code> captures the computation graph, fuses the
+elementwise operations and generates a single Triton kernel, which is
+why compilation happens on the first call.</p>
+<h2 id="writing-kernels-in-triton">Writing kernels in Triton</h2>
+<p>In CUDA you write what each thread does. In Triton you write what
+each block does, and the variables in the code are vectors. The recipe
+is fixed: compute addresses, <code>tl.load</code>, compute,
+<code>tl.store</code>. Triton compiles down to PTX, the assembly
+language of GPUs. The full code is <code>lecture_06.py</code> in <a
+target="_blank" rel="noopener" href="https://github.com/stanford-cs336/lectures">stanford-cs336/lectures</a>;
+below I only quote the parts that are hard to read.</p>
+<p>The four examples get harder one by one: GeLU is elementwise, softmax
+fits a row in one block, row sum has a row that does not fit, and matmul
+needs tiling.</p>
+<h3 id="gelu-elementwise">GeLU: elementwise</h3>
+<p>One block per <code>BLOCK_SIZE</code> elements, and every variable is
+a vector of length <code>BLOCK_SIZE</code>.</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">pid = tl.program_id(axis=<span class="number">0</span>)                  <span class="comment"># which block am I</span></span><br><span class="line">offsets = pid * BLOCK_SIZE + tl.arange(<span class="number">0</span>, BLOCK_SIZE)   <span class="comment"># the indices I own (an array)</span></span><br><span class="line">mask = offsets &lt; num_elements                <span class="comment"># the last block may run past the end</span></span><br><span class="line">x = tl.load(x_ptr + offsets, mask=mask)      <span class="comment"># skip out-of-range positions</span></span><br></pre></td></tr></table></figure>
+<ul>
+<li>A mask instead of an if avoids branching inside a warp.</li>
+<li>Triton has no <code>tl.tanh</code>, so it is built from exp.</li>
+<li>The generated PTX shows one thread processing 8 elements, which is
+thread coarsening.</li>
+</ul>
+<h3 id="softmax-one-row-per-block">Softmax: one row per block</h3>
+<p>One block per row: <code>num_blocks = M</code> and
+<code>BLOCK_SIZE = next_power_of_2(N)</code>. The example roughly
+follows the <a
+target="_blank" rel="noopener" href="https://triton-lang.org/main/getting-started/tutorials/02-fused-softmax.html">Triton
+fused softmax tutorial</a>.</p>
+<figure>
+<img
+src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/05-triton-softmax.png"
+alt="Each block handles one row: load the row, subtract the max, exponentiate and sum, normalize and store. Source: CS336 Lecture 6" />
+<figcaption aria-hidden="true">Each block handles one row: load the row,
+subtract the max, exponentiate and sum, normalize and store. Source:
+CS336 Lecture 6</figcaption>
+</figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">x_start_ptr = x_ptr + row_idx * x_row_stride      <span class="comment"># start of this row</span></span><br><span class="line">x_row = tl.load(x_start_ptr + col_offsets,</span><br><span class="line">                mask=col_offsets &lt; num_cols, other=<span class="built_in">float</span>(<span class="string">&quot;-inf&quot;</span>))</span><br></pre></td></tr></table></figure>
+<ul>
+<li>A stride is how far memory moves when an index goes up by 1. The
+position of (row, col) is row × stride(0) + col × stride(1).</li>
+<li>Pass the stride rather than N, because after a transpose or a slice
+the row spacing is not necessarily N.</li>
+<li>The extra columns are masked out and filled with -inf, so they do
+not affect the max or the sum.</li>
+<li>HBM traffic: the naive version needs 5MN + M reads and 3MN + 2M
+writes, the fused one MN reads and MN writes.</li>
+</ul>
+<h3 id="row-sum-a-row-that-does-not-fit">Row sum: a row that does not
+fit</h3>
+<p>When a row is longer than a block (say 4096 columns with
+<code>BLOCK_SIZE = 1024</code>), the block loops over tiles, each thread
+keeps its own accumulator, and a final reduction turns them into one
+number.</p>
+<figure>
+<img
+src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/06-triton-row-sum.png"
+alt="A row is cut into tiles. The threads of the block accumulate tile by tile into their own registers, followed by one final reduction. Source: CS336 Lecture 6" />
+<figcaption aria-hidden="true">A row is cut into tiles. The threads of
+the block accumulate tile by tile into their own registers, followed by
+one final reduction. Source: CS336 Lecture 6</figcaption>
+</figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">acc = tl.zeros([BLOCK_SIZE], dtype=tl.float32)</span><br><span class="line"><span class="keyword">for</span> start <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">0</span>, N, BLOCK_SIZE):            <span class="comment"># tile by tile</span></span><br><span class="line">    cols = start + tl.arange(<span class="number">0</span>, BLOCK_SIZE)</span><br><span class="line">    acc += tl.load(x_ptr + row * N + cols, mask=cols &lt; N, other=<span class="number">0.0</span>)</span><br><span class="line">result = tl.<span class="built_in">sum</span>(acc, axis=<span class="number">0</span>)                     <span class="comment"># final reduction</span></span><br></pre></td></tr></table></figure>
+<p>Rows run in parallel and so do the elements within a tile, while
+tiles are processed one after another.</p>
+<h3 id="matmul-relu-tiling">Matmul + ReLU: tiling</h3>
+<p>Three approaches, counted for an <span class="math inline">\(N \times
+N\)</span> square matrix:</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Approach</th>
+<th>HBM reads</th>
+<th>Arithmetic intensity</th>
+<th>Problem</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Naive: each output element reads its own K pairs</td>
+<td><span class="math inline">\(N^3\)</span></td>
+<td><span class="math inline">\(O(1)\)</span></td>
+<td>the same number is read again and again, limited by memory
+bandwidth</td>
+</tr>
+<tr>
+<td>Ideal: load all of A and B into shared memory</td>
+<td><span class="math inline">\(2N^2\)</span></td>
+<td><span class="math inline">\(O(N)\)</span></td>
+<td>shared memory is only a couple hundred KB, it does not fit</td>
+</tr>
+<tr>
+<td>Tiling: load a small block at a time</td>
+<td>about <span class="math inline">\(2N^3/T\)</span></td>
+<td><span class="math inline">\(O(T)\)</span>, with <span
+class="math inline">\(T\)</span> the tile side</td>
+<td>the compromise used in practice</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Arithmetic intensity is the amount of computation divided by the
+amount of HBM access. The higher it is, the less you are limited by
+memory bandwidth.</li>
+<li>Reads with tiling: every element of A and B is read once by each of
+<span class="math inline">\(N/T\)</span> output tiles, so <span
+class="math inline">\(2N^2 \times N/T = 2N^3/T\)</span>.</li>
+<li>Where <span class="math inline">\(O(T)\)</span> comes from: each
+step reads <span class="math inline">\(2T^2\)</span> numbers and does
+<span class="math inline">\(T^3\)</span> multiply-adds, and <span
+class="math inline">\(T^3 \div 2T^2 = T/2\)</span>.</li>
+<li><span class="math inline">\(T = 1\)</span> degenerates to the naive
+approach and <span class="math inline">\(T = N\)</span> is the ideal
+one.</li>
+</ul>
+<figure>
+<img
+src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/07-matmul-tiling.png"
+alt="Fix one output tile of C, walk along a row of tiles in A and a column of tiles in B, and at each step load one pair of tiles, multiply and accumulate. Source: CS336 Lecture 6" />
+<figcaption aria-hidden="true">Fix one output tile of C, walk along a
+row of tiles in A and a column of tiles in B, and at each step load one
+pair of tiles, multiply and accumulate. Source: CS336 Lecture
+6</figcaption>
+</figure>
+<p>In the implementation, one block owns one tile of C. It loops along
+K, loads small tiles of A and B, accumulates with <code>tl.dot</code>,
+and writes back at the end. It is a two-dimensional version of row
+sum.</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># Address matrix of one tile of A, [BLOCK_M, BLOCK_K], built by broadcasting</span></span><br><span class="line">a_ptrs = a_ptr + indices_m[:, <span class="literal">None</span>] * stride_am + indices_k[<span class="literal">None</span>, :] * stride_ak</span><br><span class="line"></span><br><span class="line"><span class="keyword">for</span> k <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">0</span>, K, BLOCK_K):</span><br><span class="line">    acc += tl.dot(tl.load(a_ptrs, ...), tl.load(b_ptrs, ...))</span><br><span class="line">    a_ptrs += BLOCK_K * stride_ak   <span class="comment"># move the A tile to the right</span></span><br><span class="line">    b_ptrs += BLOCK_K * stride_bk   <span class="comment"># move the B tile down</span></span><br><span class="line">acc = tl.maximum(acc, <span class="number">0.0</span>)          <span class="comment"># ReLU fused into the same kernel</span></span><br></pre></td></tr></table></figure>
+<ul>
+<li><code>indices_k</code> starts at 0 and is shifted inside the
+loop.</li>
+<li>ReLU is applied before writing back, which is fusion again.</li>
+</ul>
+<blockquote>
+<p><strong>Where I got stuck</strong>: Is <code>a_ptrs</code> the
+address of one tile? Why can the <code>[:, None]</code> term and the
+<code>[None, :]</code> term be added?</p>
+<p>It holds the address of every element in the tile, and it is built by
+broadcasting. <code>v[:, None]</code> turns a vector into a column and
+<code>v[None, :]</code> turns it into a row; adding a column to a row
+expands into a matrix automatically. In the figure below, row indices
+[2, 3] times the row stride 8 give the column [16, 24], column indices
+[0, 1, 2] form a row, and their sum is a 2 × 3 matrix of offsets.</p>
+</blockquote>
+<figure>
+<img
+src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/08-pointer-broadcast.png"
+alt="A column (row offsets) plus a row (column offsets) broadcasts into the address offset matrix of the whole tile. Drawn by me" />
+<figcaption aria-hidden="true">A column (row offsets) plus a row (column
+offsets) broadcasts into the address offset matrix of the whole tile.
+Drawn by me</figcaption>
+</figure>
+<h2 id="wrapping-up">Wrapping up</h2>
+<p>After the whole lecture, I think this topic is about how to use
+Triton to squeeze everything out of a GPU. It starts from the GPU
+architecture, because you need to know how it works, then you make
+optimizations specific to the workload of your own task, and in the end
+you get better numbers under benchmarking and profiling.</p>
+<h2 id="key-takeaways">Key takeaways</h2>
+<ol type="1">
+<li>You program with three levels, grid, block and thread, which map to
+HBM, shared memory and registers. SM and warp are hardware
+concepts.</li>
+<li>The thing fixed at 32 threads is the warp. A block lives on one SM,
+and an SM can hold several blocks.</li>
+<li>Hardware details decide performance: control divergence, occupancy,
+bank conflicts, memory coalescing, wave quantization.</li>
+<li>Benchmark and profile before and after changing code. Remember the
+warmup and <code>torch.cuda.synchronize()</code> before timing.</li>
+<li>Naive GeLU is slow because every operation makes a round trip to
+HBM. After fusion there is one read and one write, and
+<code>torch.compile</code> does this automatically.</li>
+<li>In Triton, think per block: read in, do everything at once, write
+back.</li>
+<li>If a row does not fit, loop over tiles inside the block and
+accumulate. Tiling raises the arithmetic intensity of matmul from <span
+class="math inline">\(O(1)\)</span> to <span
+class="math inline">\(O(T)\)</span>.</li>
+</ol>
+<h2 id="how-this-connects-to-the-assignment">How this connects to the
+assignment</h2>
+<p>Assignment 2 (Systems) uses everything in this lecture: benchmarking
+and profiling your own model, using nsight for a more detailed profile,
+and finally writing a FlashAttention kernel in Triton. That kernel is
+the softmax, row sum and matmul examples from this lecture stacked
+together.</p>
+<h2 id="references">References</h2>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://cs336.stanford.edu/">CS336 Spring 2026 Lecture
+6</a>; the code is <code>lecture_06.py</code> in <a
+target="_blank" rel="noopener" href="https://github.com/stanford-cs336/lectures">stanford-cs336/lectures</a></li>
+<li><a
+target="_blank" rel="noopener" href="https://triton-lang.org/main/getting-started/tutorials/02-fused-softmax.html">Triton
+fused softmax tutorial</a></li>
+<li><a
+target="_blank" rel="noopener" href="https://docs.nvidia.com/cuda/parallel-thread-execution/">NVIDIA
+PTX documentation</a> (the grid and CTA figure comes from here)</li>
+<li>PyTorch tutorials on <a
+target="_blank" rel="noopener" href="https://pytorch.org/tutorials/recipes/recipes/benchmark.html">benchmarking</a>
+and the <a
+target="_blank" rel="noopener" href="https://pytorch.org/tutorials/recipes/recipes/profiler_recipe.html">profiler</a></li>
+</ul>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>Author: </span><span class="post-copyright-info"><a href="https://blog.li-xiang.xyz">Xiang Li</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>Link: </span><span class="post-copyright-info"><a href="https://blog.li-xiang.xyz/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/">https://blog.li-xiang.xyz/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>Copyright Notice: </span><span class="post-copyright-info">All articles on this blog are licensed under <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> unless otherwise stated.</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/Study-Notes/">Study Notes</a><a class="post-meta__tags" href="/tags/AI/">AI</a><a class="post-meta__tags" href="/tags/LLM/">LLM</a><a class="post-meta__tags" href="/tags/CS336/">CS336</a><a class="post-meta__tags" href="/tags/Stanford/">Stanford</a><a class="post-meta__tags" href="/tags/GPU/">GPU</a><a class="post-meta__tags" href="/tags/CUDA/">CUDA</a><a class="post-meta__tags" href="/tags/Triton/">Triton</a></div><div class="post-share"><div class="social-share" data-image="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related full-width" href="/2026/11/17/Deep-Learning/Diffusion-RL-From-Dual-Tower-To-FlowGRPO/" title="How Diffusion Models Do Reinforcement Learning: From the Cosmos3 Dual Tower to One Round of FlowGRPO"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/posts/Diffusion-RL-From-Dual-Tower-To-FlowGRPO/01-three-architectures.png" onerror="onerror=null;src='/img/404.jpg'" alt="cover of next post"><div class="info text-right"><div class="info-1"><div class="info-item-1">Next</div><div class="info-item-2">How Diffusion Models Do Reinforcement Learning: From the Cosmos3 Dual Tower to One Round of FlowGRPO</div></div><div class="info-2"><div class="info-item-1">Two things I worked out while adding RL training for Cosmos3-Nano to UniRL. How text gets read inside a dual-tower model, and how a diffusion model does reinforcement learning by adding noise to a few denoising steps.</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>Related Articles</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/2026/11/16/CS336/CS336-Lec5-GPUs/" title="CS336 Language Modeling: GPUs (Lecture 5)"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-11-15</div><div class="info-item-2">CS336 Language Modeling: GPUs (Lecture 5)</div></div><div class="info-2"><div class="info-item-1">Notes on CS336 Lecture 5. How a GPU executes code and organizes memory, why most ML workloads are limited by memory bandwidth, the tricks that make GPUs fast (low precision, fusion, recomputation, coalescing, tiling), and how they combine in FlashAttention and online softmax.</div></div></div></a><a class="pagination-related" href="/2026/02/09/CS336/CS336-Assignment-1-Building-a-Transformer-Language-Model-from-Scratch/" title="CS336 Language Modeling: Building a Transformer Language Model from Scratch (Assignment 1)"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-02-08</div><div class="info-item-2">CS336 Language Modeling: Building a Transformer Language Model from Scratch (Assignment 1)</div></div><div class="info-2"><div class="info-item-1">A comprehensive reflection on implementing a complete Transformer language model pipeline from scratch — including BPE tokenizer with parallel pre-tokenization, decoder-only Transformer with RMSNorm/RoPE/SwiGLU, AdamW optimizer, and autoregressive text generation. Trained on TinyStories and OpenWebText with extensive experiments on learning rate sweeps, batch size studies, and architectural ablations.</div></div></div></a><a class="pagination-related" href="/2025/12/14/CS336/CS336-Lec1-Tokenization/" title="CS336 Language Modeling: Tokenization (Lecture 1)"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2025-12-14</div><div class="info-item-2">CS336 Language Modeling: Tokenization (Lecture 1)</div></div><div class="info-2"><div class="info-item-1">Lec1 mainly introduces the basic concepts of Tokenization and several common Tokenizer methods, including Character Tokenizer, Byte Tokenizer, Word Tokenizer, and BPE Tokenizer, analyzing their advantages, disadvantages, and applicable scenarios.</div></div></div></a><a class="pagination-related" href="/2025/12/15/CS336/CS336-Lec2-PyTorch-Resource-accounting/" title="CS336 Language Modeling: PyTorch &amp; Resource Accounting (Lecture 2)"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2025-12-14</div><div class="info-item-2">CS336 Language Modeling: PyTorch &amp; Resource Accounting (Lecture 2)</div></div><div class="info-2"><div class="info-item-1">This section focuses on the 'compute black box' behind model training. Starting from the microscopic details of floating-point formats, it delves into FLOPs calculation formulas, analyzes the characteristics of modern hardware, and finally provides a comprehensive optimization guide ranging from mathematical principles to PyTorch code implementation.</div></div></div></a><a class="pagination-related" href="/2025/12/16/CS336/CS336-Lec3-Architectures-Hyperparameters/" title="CS336 Language Modeling: Architectures &amp; Hyperparameters (Lecture 3)"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2025-12-16</div><div class="info-item-2">CS336 Language Modeling: Architectures &amp; Hyperparameters (Lecture 3)</div></div><div class="info-2"><div class="info-item-1">This article summarizes the content of the third lecture of the CS336 course, focusing on the evolution of Transformer architectures and their hyperparameter choices, including the latest developments in normalization methods, activation functions, position encoding, and more.</div></div></div></a><a class="pagination-related" href="/2025/12/17/CS336/CS336-Lec4-Mixture-of-Experts/" title="CS336 Language Modeling: Mixture of Experts (Lecture 4)"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2025-12-17</div><div class="info-item-2">CS336 Language Modeling: Mixture of Experts (Lecture 4)</div></div><div class="info-2"><div class="info-item-1">This article summarizes the content of Lecture 4 of the CS336 course, focusing on the principles, implementation methods, and applications of the Mixture of Experts model within the Transformer architecture, including recent advancements in expert selection mechanisms, routing strategies, and training techniques.</div></div></div></a></div></div><hr class="custom-hr"/><div id="post-comment"><div class="comment-head"><div class="comment-headline"><i class="fas fa-comments fa-fw"></i><span> Comments</span></div></div><div class="comment-wrap"><div><div id="gitalk-container"></div></div></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="https://pica.zhimg.com/80/v2-b6830c2136b7784c0aba649af7ec2867_1440w.jpeg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Xiang Li</div><div class="author-info-description">Xiang Li's Blog</div><div class="site-data"><a href="/archives/"><div class="headline">Articles</div><div class="length-num">65</div></a><a href="/tags/"><div class="headline">Tags</div><div class="length-num">124</div></a><a href="/categories/"><div class="headline">Categories</div><div class="length-num">17</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/XLOverflow"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>Announcement</span></div><div class="announcement_content">Writing it down until it makes sense.</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>Contents</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#cs336-lec6-kernels-triton"><span class="toc-number">1.</span> <span class="toc-text">CS336-Lec6 Kernels, Triton</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#gpu-review-programming-model-and-hardware"><span class="toc-number">1.1.</span> <span class="toc-text">GPU review:
+programming model and hardware</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#five-concepts-split-into-software-and-hardware"><span class="toc-number">1.1.1.</span> <span class="toc-text">Five concepts,
+split into software and hardware</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#warps-and-control-divergence"><span class="toc-number">1.1.2.</span> <span class="toc-text">Warps and control divergence</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#occupancy-registers-are-the-scarce-resource"><span class="toc-number">1.1.3.</span> <span class="toc-text">Occupancy:
+registers are the scarce resource</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#bank-conflicts-and-swizzling"><span class="toc-number">1.1.4.</span> <span class="toc-text">Bank conflicts and swizzling</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#memory-coalescing"><span class="toc-number">1.1.5.</span> <span class="toc-text">Memory coalescing</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#block-occupancy-and-wave-quantization"><span class="toc-number">1.1.6.</span> <span class="toc-text">Block occupancy and wave
+quantization</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#benchmarking-and-profiling"><span class="toc-number">1.2.</span> <span class="toc-text">Benchmarking and profiling</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#benchmarking"><span class="toc-number">1.2.1.</span> <span class="toc-text">Benchmarking</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#profiling"><span class="toc-number">1.2.2.</span> <span class="toc-text">Profiling</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#three-implementations-of-gelu-why-fusion-matters"><span class="toc-number">1.3.</span> <span class="toc-text">Three
+implementations of GeLU: why fusion matters</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#writing-kernels-in-triton"><span class="toc-number">1.4.</span> <span class="toc-text">Writing kernels in Triton</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#gelu-elementwise"><span class="toc-number">1.4.1.</span> <span class="toc-text">GeLU: elementwise</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#softmax-one-row-per-block"><span class="toc-number">1.4.2.</span> <span class="toc-text">Softmax: one row per block</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#row-sum-a-row-that-does-not-fit"><span class="toc-number">1.4.3.</span> <span class="toc-text">Row sum: a row that does not
+fit</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#matmul-relu-tiling"><span class="toc-number">1.4.4.</span> <span class="toc-text">Matmul + ReLU: tiling</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#wrapping-up"><span class="toc-number">1.5.</span> <span class="toc-text">Wrapping up</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#key-takeaways"><span class="toc-number">1.6.</span> <span class="toc-text">Key takeaways</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#how-this-connects-to-the-assignment"><span class="toc-number">1.7.</span> <span class="toc-text">How this connects to the
+assignment</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#references"><span class="toc-number">1.8.</span> <span class="toc-text">References</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>Recent Posts</span></div><div class="aside-list"><div class="aside-list-item"><a class="thumbnail" href="/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/" title="CS336 Language Modeling: Kernels and Triton (Lecture 6)"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="CS336 Language Modeling: Kernels and Triton (Lecture 6)"/></a><div class="content"><a class="title" href="/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/" title="CS336 Language Modeling: Kernels and Triton (Lecture 6)">CS336 Language Modeling: Kernels and Triton (Lecture 6)</a><time datetime="2026-12-06T19:45:00.000Z" title="Created 2026-12-06 14:45:00">2026-12-06</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/11/17/Deep-Learning/Diffusion-RL-From-Dual-Tower-To-FlowGRPO/" title="How Diffusion Models Do Reinforcement Learning: From the Cosmos3 Dual Tower to One Round of FlowGRPO"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/posts/Diffusion-RL-From-Dual-Tower-To-FlowGRPO/01-three-architectures.png" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="How Diffusion Models Do Reinforcement Learning: From the Cosmos3 Dual Tower to One Round of FlowGRPO"/></a><div class="content"><a class="title" href="/2026/11/17/Deep-Learning/Diffusion-RL-From-Dual-Tower-To-FlowGRPO/" title="How Diffusion Models Do Reinforcement Learning: From the Cosmos3 Dual Tower to One Round of FlowGRPO">How Diffusion Models Do Reinforcement Learning: From the Cosmos3 Dual Tower to One Round of FlowGRPO</a><time datetime="2026-11-17T01:30:00.000Z" title="Created 2026-11-16 20:30:00">2026-11-16</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/11/16/CS336/CS336-Lec5-GPUs/" title="CS336 Language Modeling: GPUs (Lecture 5)"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="CS336 Language Modeling: GPUs (Lecture 5)"/></a><div class="content"><a class="title" href="/2026/11/16/CS336/CS336-Lec5-GPUs/" title="CS336 Language Modeling: GPUs (Lecture 5)">CS336 Language Modeling: GPUs (Lecture 5)</a><time datetime="2026-11-16T03:10:00.000Z" title="Created 2026-11-15 22:10:00">2026-11-15</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/04/07/11711-Advanced-NLP/11711-Advanced-NLP-Parallelism-Scaling/" title="11-711 Advanced NLP: Parallelism and Scaling"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20260126152238836.png" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="11-711 Advanced NLP: Parallelism and Scaling"/></a><div class="content"><a class="title" href="/2026/04/07/11711-Advanced-NLP/11711-Advanced-NLP-Parallelism-Scaling/" title="11-711 Advanced NLP: Parallelism and Scaling">11-711 Advanced NLP: Parallelism and Scaling</a><time datetime="2026-04-07T03:00:00.000Z" title="Created 2026-04-06 23:00:00">2026-04-06</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/04/07/11711-Advanced-NLP/11711-Advanced-NLP-Quantization/" title="11-711 Advanced NLP: Quantization"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20260126152238836.png" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="11-711 Advanced NLP: Quantization"/></a><div class="content"><a class="title" href="/2026/04/07/11711-Advanced-NLP/11711-Advanced-NLP-Quantization/" title="11-711 Advanced NLP: Quantization">11-711 Advanced NLP: Quantization</a><time datetime="2026-04-07T02:00:00.000Z" title="Created 2026-04-06 22:00:00">2026-04-06</time></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By Xiang Li</span><span class="framework-info"><span>Framework </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.1</a><span class="footer-separator">|</span><span>Theme </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.4.3</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="Reading Mode"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="Toggle Between Light and Dark Mode"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="Toggle Between Single-column and Double-column"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="Settings"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="Table of Contents"><i class="fas fa-list-ul"></i></button><a id="to_comment" href="#post-comment" title="Scroll to Comments"><i class="fas fa-comments"></i></a><button id="go-up" type="button" title="Back to Top"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js"></script><script src="/js/main.js"></script><div class="js-pjax"><script>(() => {
+  const loadMathjax = () => {
+    if (!window.MathJax) {
+      window.MathJax = {
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']],
+          tags: 'none',
+        },
+        chtml: {
+          scale: 1.1
+        },
+        options: {
+          enableMenu: true,
+          renderActions: {
+            findScript: [10, doc => {
+              for (const node of document.querySelectorAll('script[type^="math/tex"]')) {
+                const display = !!node.type.match(/; *mode=display/)
+                const math = new doc.options.MathItem(node.textContent, doc.inputJax[0], display)
+                const text = document.createTextNode('')
+                node.parentNode.replaceChild(text, node)
+                math.start = {node: text, delim: '', n: 0}
+                math.end = {node: text, delim: '', n: 0}
+                doc.math.push(math)
+              }
+            }, '']
+          }
+        }
+      }
+
+      const script = document.createElement('script')
+      script.src = 'https://cdn.jsdelivr.net/npm/mathjax/es5/tex-mml-chtml.min.js'
+      script.id = 'MathJax-script'
+      script.async = true
+      document.head.appendChild(script)
+    } else {
+      MathJax.startup.document.state(0)
+      MathJax.texReset()
+      MathJax.typesetPromise()
+    }
+  }
+
+  btf.addGlobalFn('encrypt', loadMathjax, 'mathjax')
+  window.pjax ? loadMathjax() : window.addEventListener('load', loadMathjax)
+})()</script><script>(() => {
+  const isShuoshuo = GLOBAL_CONFIG_SITE.pageType === 'shuoshuo'
+  const option = null
+
+  const commentCount = n => {
+    const isCommentCount = document.querySelector('#post-meta .gitalk-comment-count')
+    if (isCommentCount) {
+      isCommentCount.textContent= n
+    }
+  }
+
+  const initGitalk = (el, path) => {
+    if (isShuoshuo) {
+      window.shuoshuoComment.destroyGitalk = () => {
+        if (el.children.length) {
+          el.innerHTML = ''
+          el.classList.add('no-comment')
+        }
+      }
+    }
+
+    const gitalk = new Gitalk({
+      clientID: 'fb37ffde539166b338d8',
+      clientSecret: '00c01014243d312219aa68b6a2e22f7f19f4c8ef',
+      repo: 'blog-comments',
+      owner: 'XLOverflow',
+      admin: ['XLOverflow'],
+      updateCountCallback: commentCount,
+      ...option,
+      id: isShuoshuo ? path : (option && option.id) || 'e029c991c0ef29052072428276b89507'
+    })
+
+    gitalk.render('gitalk-container')
+  }
+
+  const loadGitalk = async(el, path) => {
+    if (typeof Gitalk === 'function') initGitalk(el, path)
+    else {
+      await btf.getCSS('https://cdn.jsdelivr.net/npm/gitalk/dist/gitalk.min.css')
+      await btf.getScript('https://cdn.jsdelivr.net/npm/gitalk/dist/gitalk.min.js')
+      initGitalk(el, path)
+    }
+  }
+
+  if (isShuoshuo) {
+    'Gitalk' === 'Gitalk'
+      ? window.shuoshuoComment = { loadComment: loadGitalk }
+      : window.loadOtherComment = loadGitalk
+    return
+  }
+
+  if ('Gitalk' === 'Gitalk' || !true) {
+    if (true) btf.loadComment(document.getElementById('gitalk-container'), loadGitalk)
+    else loadGitalk()
+  } else {
+    window.loadOtherComment = loadGitalk
+  }
+})()</script></div><script defer src="/music/playlist.js"></script><script defer src="/js/site-widgets.js?v=align3"></script><script id="canvas_nest" defer="defer" color="0,0,255" opacity="0.7" zIndex="-1" count="99" mobile="false" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/dist/canvas-nest.min.js"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aplayer/dist/APlayer.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/aplayer/dist/APlayer.min.js"></script><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/metingjs/dist/Meting.min.js"></script><script>(() => {
+  const destroyAplayer = () => {
+    if (window.aplayers) {
+      for (let i = 0; i < window.aplayers.length; i++) {
+        if (!window.aplayers[i].options.fixed) {
+          window.aplayers[i].destroy()
+        }
+      }
+    }
+  }
+
+  const runMetingJS = () => {
+    typeof loadMeting === 'function' && document.getElementsByClassName('aplayer').length && loadMeting()
+  }
+
+  btf.addGlobalFn('pjaxSend', destroyAplayer, 'destroyAplayer')
+  btf.addGlobalFn('pjaxComplete', loadMeting, 'runMetingJS')
+})()</script><script src="https://cdn.jsdelivr.net/npm/pjax/pjax.min.js"></script><script>(() => {
+  const pjaxSelectors = ["head > title","#config-diff","#body-wrap","#rightside-config-hide","#rightside-config-show",".js-pjax"]
+
+  window.pjax = new Pjax({
+    elements: 'a:not([target="_blank"])',
+    selectors: pjaxSelectors,
+    cacheBust: false,
+    analytics: false,
+    scrollRestoration: false
+  })
+
+  const triggerPjaxFn = (val) => {
+    if (!val) return
+    Object.values(val).forEach(fn => fn())
+  }
+
+  document.addEventListener('pjax:send', () => {
+    // removeEventListener
+    btf.removeGlobalFnEvent('pjaxSendOnce')
+    btf.removeGlobalFnEvent('themeChange')
+
+    // reset readmode
+    const $bodyClassList = document.body.classList
+    if ($bodyClassList.contains('read-mode')) $bodyClassList.remove('read-mode')
+
+    triggerPjaxFn(window.globalFn.pjaxSend)
+  })
+
+  document.addEventListener('pjax:complete', () => {
+    btf.removeGlobalFnEvent('pjaxCompleteOnce')
+    document.querySelectorAll('script[data-pjax]').forEach(item => {
+      const newScript = document.createElement('script')
+      const content = item.text || item.textContent || item.innerHTML || ""
+      Array.from(item.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value))
+      newScript.appendChild(document.createTextNode(content))
+      item.parentNode.replaceChild(newScript, item)
+    })
+
+    triggerPjaxFn(window.globalFn.pjaxComplete)
+  })
+
+  document.addEventListener('pjax:error', e => {
+    if (e.request.status === 404) {
+      const usePjax = true
+      false
+        ? (usePjax ? pjax.loadUrl('/404.html') : window.location.href = '/404.html')
+        : window.location.href = e.request.responseURL
+    }
+  })
+})()</script><script async data-pjax src="data:text/javascript,"></script></div></body></html>
