@@ -413,3 +413,17 @@ footer .last>span:first-child{margin-right:auto}
 body[data-layout=focus] .margin-lines{display:none}
 @media(max-width:640px){footer .last>span:first-child{flex-basis:100%}footer .last #totals{margin-right:auto}}
 @media print{.margin-lines{display:none}}
+
+/* Inline note experiments. The body is lazy and scoped to its own shadow root. */
+.article-body details.inline-lab{margin:1.65em 0;padding:0;scroll-margin-top:24px;border:1px solid var(--line);border-radius:9px;background:var(--panel);overflow:hidden;break-inside:avoid}
+.inline-lab>summary{display:flex;align-items:center;gap:14px;padding:17px 19px;cursor:pointer;list-style:none;line-height:1.55;text-align:left}
+.inline-lab>summary::-webkit-details-marker{display:none}
+.inline-lab>summary span{font:12px var(--mono);color:var(--accent);white-space:nowrap}
+.inline-lab>summary strong{font:600 16px/1.5 system-ui,sans-serif;color:var(--ink)}
+.inline-lab>summary:after{content:'+';font:20px var(--mono);margin-left:auto;color:var(--accent)}
+.inline-lab[open]>summary:after{content:'−'}
+.inline-lab[open]>summary{border-bottom:1px solid var(--line)}
+.inline-lab>summary:hover{background:var(--tint)}
+.inline-lab>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+@media(max-width:550px){.inline-lab>summary{padding:13px 10px;gap:9px}.inline-lab>summary strong{font-size:14px}.inline-lab>summary span{font-size:11px}}
+@media print{.inline-lab{display:none}}

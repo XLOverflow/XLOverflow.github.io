@@ -99,7 +99,10 @@
 <li>Repeat until reaching target vocabulary size</li>
 </ol>
 <div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1"></a>PAT <span class="op">=</span> <span class="vs">r"""'</span>(?:<span class="pp">[sdmt]</span><span class="cf">|</span><span class="vs">ll</span><span class="cf">|</span><span class="vs">ve</span><span class="cf">|</span><span class="vs">re</span>)<span class="cf">|</span><span class="vs"> </span><span class="op">?</span><span class="ch">\p{L}</span><span class="op">+</span><span class="cf">|</span><span class="vs"> </span><span class="op">?</span><span class="ch">\p{N}</span><span class="op">+</span><span class="cf">|</span><span class="vs"> </span><span class="op">?</span><span class="pp">[^</span><span class="dv">\s</span><span class="ch">\p{L}\p{N}</span><span class="pp">]</span><span class="op">+</span><span class="cf">|</span><span class="dv">\s</span><span class="op">+</span><span class="ex">(</span><span class="fu">?!</span><span class="dv">\S</span><span class="ex">)</span><span class="cf">|</span><span class="dv">\s</span><span class="op">+</span><span class="vs">"""</span></span></code></pre></div>
-<p>This regex pattern handles English contractions (<code>'s</code>, <code>'t</code>, <code>'ll</code>, etc.), words with optional leading space, numbers, punctuation, and whitespace.</p>
+<p>This regex pattern handles English contractions (<code>'s</code>, <code>'t</code>, <code>'ll</code>, etc.), words with optional leading space, numbers, punctuation, and whitespace.</p><details class="inline-lab" id="lab-bpe" data-lab="bpe">
+    <summary><span>Interactive</span><strong>Which pair does BPE merge next?</strong></summary>
+    <div class="lab-host">Enable JavaScript to run the experiment.</div>
+  </details>
 <h3 id="parallelization-strategy">2.3 Parallelization Strategy</h3>
 <p>Training a BPE tokenizer on large corpora (e.g., OpenWebText) is computationally expensive. My implementation uses <strong>parallel pre-tokenization</strong> with multiprocessing:</p>
 <ol type="1">

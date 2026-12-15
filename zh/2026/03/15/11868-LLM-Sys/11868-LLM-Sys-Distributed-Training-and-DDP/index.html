@@ -188,7 +188,10 @@ T_{\text{pipelined}} \approx \frac{N}{B}
     send_chunk = ...
     recv_chunk = ...
     SendRecv(local_chunk[send_chunk], local_chunk[recv_chunk])</code></pre>
-<p>这些底层代码细节不是最重要的。真正值得记住的是：<strong>先让 chunk 在 ring 中一边流动一边被 reduce，再让已经完成的 chunk 在 ring 中继续传播</strong>。</p>
+<p>这些底层代码细节不是最重要的。真正值得记住的是：<strong>先让 chunk 在 ring 中一边流动一边被 reduce，再让已经完成的 chunk 在 ring 中继续传播</strong>。</p><details class="inline-lab" id="lab-ring" data-lab="ring">
+    <summary><span>交互实验</span><strong>四块数据怎样在 GPU 环中汇合？</strong></summary>
+    <div class="lab-host">请启用 JavaScript 运行实验。</div>
+  </details>
 <h2 id="参数服务器-vs-allreduce">参数服务器 vs AllReduce</h2>
 <p>两种方法都能完成同步，但方式不同：</p>
 <table>

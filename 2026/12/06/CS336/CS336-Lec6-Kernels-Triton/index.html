@@ -155,7 +155,10 @@
 <figcaption>(a) With a plain layout, reading a column sends every thread to the same bank. (b) After swizzling, the elements of a column are spread over different banks. Only 8 banks are drawn to keep it readable; the real number is 32. Drawn by me</figcaption>
 </figure>
 <h3 id="memory-coalescing">Memory coalescing</h3>
-<p>HBM is accessed in units of 128 bytes. We want the 32 threads of a warp to access contiguous addresses at the same time (32 × 4 bytes is exactly 128 bytes), so that the accesses merge into one transaction and every byte fetched is used.</p>
+<p>HBM is accessed in units of 128 bytes. We want the 32 threads of a warp to access contiguous addresses at the same time (32 × 4 bytes is exactly 128 bytes), so that the accesses merge into one transaction and every byte fetched is used.</p><details class="inline-lab" id="lab-gpu" data-lab="gpu">
+    <summary><span>Interactive</span><strong>How far can a 128-byte load spread?</strong></summary>
+    <div class="lab-host">Enable JavaScript to run the experiment.</div>
+  </details>
 <h3 id="block-occupancy-and-wave-quantization">Block occupancy and wave quantization</h3>
 <p>A grid usually has far more blocks than the GPU can hold at once, so they are scheduled batch by batch. Each batch is a <strong>wave</strong>.</p>
 <p>If the number of blocks is not a multiple of the wave capacity, some SMs sit idle in the last wave. A B200 has 148 SMs. Launch 160 blocks and the first wave has 148 while the second has only 12: 8% more work, almost twice the time.</p>

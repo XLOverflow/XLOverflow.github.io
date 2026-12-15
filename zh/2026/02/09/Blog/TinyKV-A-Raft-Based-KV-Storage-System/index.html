@@ -106,7 +106,10 @@ TinyScheduler (scheduler/)
 <span id="cb5-3"><a href="#cb5-3"></a>    <span class="fl">2.</span> 排序找中位数 N（多数派复制到的位置）</span>
 <span id="cb5-4"><a href="#cb5-4"></a>    <span class="fl">3.</span> 只有 term<span class="op">[</span>N<span class="op">]</span> <span class="op">==</span> currentTerm 时才提交</span>
 <span id="cb5-5"><a href="#cb5-5"></a>    <span class="co">// 不能提交前任 term 的 entry！</span></span>
-<span id="cb5-6"><a href="#cb5-6"></a>    <span class="co">// 这是 Raft 与 Paxos 的关键区别</span></span></code></pre></div>
+<span id="cb5-6"><a href="#cb5-6"></a>    <span class="co">// 这是 Raft 与 Paxos 的关键区别</span></span></code></pre></div><details class="inline-lab" id="lab-raft" data-lab="raft">
+    <summary><span>交互实验</span><strong>一个副本掉线，写入还能提交吗？</strong></summary>
+    <div class="lab-host">请启用 JavaScript 运行实验。</div>
+  </details>
 <h3 id="raftlog-结构">2.4 RaftLog 结构</h3>
 <pre><code>snapshot/first.....applied....committed....stabled.....last
 --------|------------------------------------------------|

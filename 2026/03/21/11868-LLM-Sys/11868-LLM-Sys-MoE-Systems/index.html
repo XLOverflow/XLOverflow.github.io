@@ -123,7 +123,10 @@
 <p>Without intervention, the router can collapse into sending all tokens to a few popular experts, leaving most experts undertrained. The <strong>load balancing loss</strong> prevents this:</p>
 <p><span class="math display">\[L_{ExpBal} = \alpha_1 M \sum_{i=1}^{\text{\#experts}} f_i P_i\]</span></p>
 <p>where: - <span class="math inline">\(f_i = \frac{\text{\#tokens to expert } i}{\text{\#tokens}}\)</span> is the fraction of tokens routed to expert <span class="math inline">\(i\)</span> - <span class="math inline">\(P_i = \frac{1}{\text{\#tokens}} \sum_{t=1}^{\text{\#tokens}} s_{i,t}\)</span> is the average routing weight for expert <span class="math inline">\(i\)</span> - <span class="math inline">\(M\)</span> is the number of experts - <span class="math inline">\(\alpha_1\)</span> is a hyperparameter controlling the balance loss strength</p>
-<p>The product <span class="math inline">\(f_i \cdot P_i\)</span> penalizes experts that receive both a high fraction of tokens and high routing probability. This loss is differentiable through <span class="math inline">\(P_i\)</span> (the routing weights), encouraging the router to spread tokens more evenly.</p>
+<p>The product <span class="math inline">\(f_i \cdot P_i\)</span> penalizes experts that receive both a high fraction of tokens and high routing probability. This loss is differentiable through <span class="math inline">\(P_i\)</span> (the routing weights), encouraging the router to spread tokens more evenly.</p><details class="inline-lab" id="lab-moe" data-lab="moe">
+    <summary><span>Interactive</span><strong>What happens when one expert fills up?</strong></summary>
+    <div class="lab-host">Enable JavaScript to run the experiment.</div>
+  </details>
 <h3 id="moe-inference-challenges">MoE Inference Challenges</h3>
 <p>MoE inference performance depends on three factors:</p>
 <ul>

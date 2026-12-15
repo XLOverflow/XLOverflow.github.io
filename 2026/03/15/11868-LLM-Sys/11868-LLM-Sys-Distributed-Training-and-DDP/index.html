@@ -189,7 +189,10 @@ T_{\text{pipelined}} \approx \frac{N}{B}
     send_chunk = ...
     recv_chunk = ...
     SendRecv(local_chunk[send_chunk], local_chunk[recv_chunk])</code></pre>
-<p>The low-level code is less important than the systems idea: <strong>reduce while circulating chunks, then circulate the completed chunks</strong>.</p>
+<p>The low-level code is less important than the systems idea: <strong>reduce while circulating chunks, then circulate the completed chunks</strong>.</p><details class="inline-lab" id="lab-ring" data-lab="ring">
+    <summary><span>Interactive</span><strong>Follow four chunks around a GPU ring</strong></summary>
+    <div class="lab-host">Enable JavaScript to run the experiment.</div>
+  </details>
 <h2 id="parameter-server-vs-allreduce">Parameter Server vs AllReduce</h2>
 <p>Both approaches synchronize workers, but they do so differently:</p>
 <table>

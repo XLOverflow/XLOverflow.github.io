@@ -99,7 +99,10 @@
 <li>重复直到达到目标词汇表大小</li>
 </ol>
 <div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1"></a>PAT <span class="op">=</span> <span class="vs">r"""'</span>(?:<span class="pp">[sdmt]</span><span class="cf">|</span><span class="vs">ll</span><span class="cf">|</span><span class="vs">ve</span><span class="cf">|</span><span class="vs">re</span>)<span class="cf">|</span><span class="vs"> </span><span class="op">?</span><span class="ch">\p{L}</span><span class="op">+</span><span class="cf">|</span><span class="vs"> </span><span class="op">?</span><span class="ch">\p{N}</span><span class="op">+</span><span class="cf">|</span><span class="vs"> </span><span class="op">?</span><span class="pp">[^</span><span class="dv">\s</span><span class="ch">\p{L}\p{N}</span><span class="pp">]</span><span class="op">+</span><span class="cf">|</span><span class="dv">\s</span><span class="op">+</span><span class="ex">(</span><span class="fu">?!</span><span class="dv">\S</span><span class="ex">)</span><span class="cf">|</span><span class="dv">\s</span><span class="op">+</span><span class="vs">"""</span></span></code></pre></div>
-<p>此正则表达式模式处理英语缩写（<code>'s</code>、<code>'t</code>、<code>'ll</code> 等）、可选前导空格的单词、数字、标点符号和空白。</p>
+<p>此正则表达式模式处理英语缩写（<code>'s</code>、<code>'t</code>、<code>'ll</code> 等）、可选前导空格的单词、数字、标点符号和空白。</p><details class="inline-lab" id="lab-bpe" data-lab="bpe">
+    <summary><span>交互实验</span><strong>下一轮 BPE 会合并哪一对？</strong></summary>
+    <div class="lab-host">请启用 JavaScript 运行实验。</div>
+  </details>
 <h3 id="并行化策略">2.3 并行化策略</h3>
 <p>在大型语料库（例如，OpenWebText）上训练 BPE 分词器计算开销大。我的实现使用 <strong>并行预分词</strong> 和多进程：</p>
 <ol type="1">

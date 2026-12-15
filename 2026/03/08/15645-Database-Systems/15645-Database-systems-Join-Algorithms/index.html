@@ -257,7 +257,10 @@ O(m + n)
 </ul>
 <p>This saves some I/O compared with plain partitioned hash join.</p>
 <h3 id="practical-observation">Practical Observation</h3>
-<p>The <strong>probe</strong> relation can be any size. What must fit is the <strong>build hash table</strong>, or at least one build partition at a time.</p>
+<p>The <strong>probe</strong> relation can be any size. What must fit is the <strong>build hash table</strong>, or at least one build partition at a time.</p><details class="inline-lab" id="lab-join" data-lab="join">
+    <summary><span>Interactive</span><strong>How much I/O does spilling cost?</strong></summary>
+    <div class="lab-host">Enable JavaScript to run the experiment.</div>
+  </details>
 <h2 id="selection-guide">6. Selection Guide</h2>
 <table>
 <colgroup>

@@ -106,7 +106,10 @@ TinyScheduler (scheduler/)
 <span id="cb5-3"><a href="#cb5-3"></a>    <span class="fl">2.</span> Sort and find the median N <span class="op">(</span>highest index replicated by majority<span class="op">)</span></span>
 <span id="cb5-4"><a href="#cb5-4"></a>    <span class="fl">3.</span> Only commit <span class="cf">if</span> log<span class="op">[</span>N<span class="op">].</span>term <span class="op">==</span> currentTerm</span>
 <span id="cb5-5"><a href="#cb5-5"></a>    <span class="co">// Never commit entries from a previous term directly!</span></span>
-<span id="cb5-6"><a href="#cb5-6"></a>    <span class="co">// This is a key difference from Paxos.</span></span></code></pre></div>
+<span id="cb5-6"><a href="#cb5-6"></a>    <span class="co">// This is a key difference from Paxos.</span></span></code></pre></div><details class="inline-lab" id="lab-raft" data-lab="raft">
+    <summary><span>Interactive</span><strong>Can a write commit with one replica offline?</strong></summary>
+    <div class="lab-host">Enable JavaScript to run the experiment.</div>
+  </details>
 <h3 id="raftlog-structure">2.4 RaftLog Structure</h3>
 <pre><code>snapshot/first.....applied....committed....stabled.....last
 --------|------------------------------------------------|

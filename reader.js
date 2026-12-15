@@ -380,6 +380,30 @@ if(articleNode){
 
  apply()
 }
+for(const panel of all('details[data-lab]')){
+ const host=panel.querySelector('.lab-host')
+ let loaded=false
+ const reveal=()=>{
+  if(location.hash==='#'+panel.id){
+   panel.open=true
+   requestAnimationFrame(()=>panel.scrollIntoView({block:'start'}))
+  }
+ }
+ panel.addEventListener('toggle',async()=>{
+  if(!panel.open||loaded)return
+  loaded=true
+  host.textContent=t('Loading…','加载中…')
+  try{
+   const {mount}=await import('/labs.js')
+   if(!signal.aborted)mount(host,panel.dataset.lab,zh,signal)
+  }catch{
+   loaded=false
+   host.textContent=t('Close and reopen to retry.','加载失败，请收起后重试。')
+  }
+ },{signal})
+ window.addEventListener('hashchange',reveal,{signal})
+ reveal()
+}
 marginLines(signal)
 function progress(){
  $('#up').hidden=scrollY<500

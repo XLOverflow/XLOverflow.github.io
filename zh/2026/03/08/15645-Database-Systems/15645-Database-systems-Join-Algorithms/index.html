@@ -257,7 +257,10 @@ O(m + n)
 </ul>
 <p>这样可以比普通 partitioned hash join 少一些 I/O。</p>
 <h3 id="一个重要观察">一个重要观察</h3>
-<p><strong>probe side 可以很大</strong>；真正必须装进内存的是 <strong>build hash table</strong>，或者至少每次的一块 build partition。</p>
+<p><strong>probe side 可以很大</strong>；真正必须装进内存的是 <strong>build hash table</strong>，或者至少每次的一块 build partition。</p><details class="inline-lab" id="lab-join" data-lab="join">
+    <summary><span>交互实验</span><strong>内存不够时，Hash Join 多读写多少页？</strong></summary>
+    <div class="lab-host">请启用 JavaScript 运行实验。</div>
+  </details>
 <h2 id="选型指南">6. 选型指南</h2>
 <table>
 <colgroup>

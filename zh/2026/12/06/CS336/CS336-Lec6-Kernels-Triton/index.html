@@ -155,7 +155,10 @@
 <figcaption>(a) 普通摆法下读一列，所有线程撞在同一个 bank 上；(b) swizzling 之后同一列的元素散到不同的 bank。为了画得下只画了 8 个 bank，实际是 32 个。自绘</figcaption>
 </figure>
 <h3 id="memory-coalescing">Memory coalescing</h3>
-<p>HBM 访问按 128 字节为单位进行。我们希望一个 warp 的 32 个线程同时访问的地址是连续的（32 × 4 字节正好 128 字节），这样能合并成一笔事务，取回的数据全部用上。</p>
+<p>HBM 访问按 128 字节为单位进行。我们希望一个 warp 的 32 个线程同时访问的地址是连续的（32 × 4 字节正好 128 字节），这样能合并成一笔事务，取回的数据全部用上。</p><details class="inline-lab" id="lab-gpu" data-lab="gpu">
+    <summary><span>交互实验</span><strong>读取 128 B 会触及多少个扇区？</strong></summary>
+    <div class="lab-host">请启用 JavaScript 运行实验。</div>
+  </details>
 <h3 id="block-occupancy-与-wave-quantization">Block occupancy 与 wave quantization</h3>
 <p>grid 里的 block 通常远多于 GPU 一次能容纳的数量，只能一批一批地调度，每一批叫一个 <strong>wave</strong>。</p>
 <p>如果 block 数不是每个 wave 容量的整数倍，最后一个 wave 就有 SM 闲着。比如 B200 有 148 个 SM，启动 160 个 block：第一波 148 个，第二波只有 12 个，工作量多了 8%，耗时却近乎翻倍。</p>

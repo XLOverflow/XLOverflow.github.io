@@ -129,7 +129,10 @@
 <li><span class="math inline">\(M\)</span> 是专家数量</li>
 <li><span class="math inline">\(\alpha_1\)</span> 是控制均衡损失强度的超参数</li>
 </ul>
-<p>乘积 <span class="math inline">\(f_i \cdot P_i\)</span> 会惩罚那些同时拥有高 token 占比和高路由概率的专家。该损失通过 <span class="math inline">\(P_i\)</span>（路由权重）是可微的，从而促使 router 更均匀地分发 token。</p>
+<p>乘积 <span class="math inline">\(f_i \cdot P_i\)</span> 会惩罚那些同时拥有高 token 占比和高路由概率的专家。该损失通过 <span class="math inline">\(P_i\)</span>（路由权重）是可微的，从而促使 router 更均匀地分发 token。</p><details class="inline-lab" id="lab-moe" data-lab="moe">
+    <summary><span>交互实验</span><strong>当一个专家满载，剩下的 token 去哪里？</strong></summary>
+    <div class="lab-host">请启用 JavaScript 运行实验。</div>
+  </details>
 <h3 id="moe-推理的挑战">MoE 推理的挑战</h3>
 <p>MoE 推理性能主要由三个因素决定：</p>
 <ul>
