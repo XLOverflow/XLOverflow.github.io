@@ -1,191 +1,39 @@
-<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Blog Writing Tricks | Life is not a race, but a journey</title><meta name="author" content="Xiang Li"><meta name="copyright" content="Xiang Li"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="Some writing techniques for the butterfly theme in markdown format">
-<meta property="og:type" content="article">
-<meta property="og:title" content="Blog Writing Tricks">
-<meta property="og:url" content="https://blog.li-xiang.xyz/2022/07/20/Blog/Blog%20Writing%20Tricks/index.html">
-<meta property="og:site_name" content="Life is not a race, but a journey">
-<meta property="og:description" content="Some writing techniques for the butterfly theme in markdown format">
-<meta property="og:locale" content="en_US">
-<meta property="og:image" content="https://raw.githubusercontent.com/XLOverflow/blog-image/main/colin-watts-6YcKNe4yOwE-unsplash.jpg">
-<meta property="article:published_time" content="2022-07-20T18:12:29.000Z">
-<meta property="article:modified_time" content="2026-12-07T00:58:54.184Z">
-<meta property="article:author" content="Xiang Li">
-<meta property="article:tag" content="Blog Writing Tips">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:image" content="https://raw.githubusercontent.com/XLOverflow/blog-image/main/colin-watts-6YcKNe4yOwE-unsplash.jpg"><script type="application/ld+json">{
-  "@context": "https://schema.org",
-  "@type": "BlogPosting",
-  "headline": "Blog Writing Tricks",
-  "url": "https://blog.li-xiang.xyz/2022/07/20/Blog/Blog%20Writing%20Tricks/",
-  "image": "https://raw.githubusercontent.com/XLOverflow/blog-image/main/colin-watts-6YcKNe4yOwE-unsplash.jpg",
-  "datePublished": "2022-07-20T18:12:29.000Z",
-  "dateModified": "2026-12-07T00:58:54.184Z",
-  "author": [
-    {
-      "@type": "Person",
-      "name": "Xiang Li",
-      "url": "https://blog.li-xiang.xyz"
-    }
-  ]
-}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="https://blog.li-xiang.xyz/2022/07/20/Blog/Blog%20Writing%20Tricks/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="stylesheet" href="/css/index.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css"><script>
-    (() => {
-      
-    const saveToLocal = {
-      set: (key, value, ttl) => {
-        if (!ttl) return
-        const expiry = Date.now() + ttl * 86400000
-        localStorage.setItem(key, JSON.stringify({ value, expiry }))
-      },
-      get: key => {
-        const itemStr = localStorage.getItem(key)
-        if (!itemStr) return undefined
-        const { value, expiry } = JSON.parse(itemStr)
-        if (Date.now() > expiry) {
-          localStorage.removeItem(key)
-          return undefined
-        }
-        return value
-      }
-    }
-
-    window.btf = {
-      saveToLocal,
-      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
-        const script = document.createElement('script')
-        script.src = url
-        script.async = true
-        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
-        script.onload = script.onreadystatechange = () => {
-          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
-        }
-        script.onerror = reject
-        document.head.appendChild(script)
-      }),
-      getCSS: (url, id) => new Promise((resolve, reject) => {
-        const link = document.createElement('link')
-        link.rel = 'stylesheet'
-        link.href = url
-        if (id) link.id = id
-        link.onload = link.onreadystatechange = () => {
-          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
-        }
-        link.onerror = reject
-        document.head.appendChild(link)
-      }),
-      addGlobalFn: (key, fn, name = false, parent = window) => {
-        if (!true && key.startsWith('pjax')) return
-        const globalFn = parent.globalFn || {}
-        globalFn[key] = globalFn[key] || {}
-        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
-        parent.globalFn = globalFn
-      }
-    }
-  
-      
-      const activateDarkMode = () => {
-        document.documentElement.setAttribute('data-theme', 'dark')
-        if (document.querySelector('meta[name="theme-color"]') !== null) {
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
-        }
-      }
-      const activateLightMode = () => {
-        document.documentElement.setAttribute('data-theme', 'light')
-        if (document.querySelector('meta[name="theme-color"]') !== null) {
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
-        }
-      }
-
-      btf.activateDarkMode = activateDarkMode
-      btf.activateLightMode = activateLightMode
-
-      const theme = saveToLocal.get('theme')
-    
-          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
-        
-      
-      const asideStatus = saveToLocal.get('aside-status')
-      if (asideStatus !== undefined) {
-        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
-      }
-    
-      
-    const detectApple = () => {
-      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
-        document.documentElement.classList.add('apple')
-      }
-    }
-    detectApple()
-  
-    })()
-  </script><script>const GLOBAL_CONFIG = {
-  root: '/',
-  algolia: undefined,
-  localSearch: undefined,
-  translate: undefined,
-  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
-  copy: {
-    success: 'Copy Successful',
-    error: 'Copy Failed',
-    noSupport: 'Browser Not Supported'
-  },
-  relativeDate: {
-    homepage: false,
-    post: false
-  },
-  runtime: '',
-  dateSuffix: {
-    just: 'Just now',
-    min: 'minutes ago',
-    hour: 'hours ago',
-    day: 'days ago',
-    month: 'months ago'
-  },
-  copyright: undefined,
-  lightbox: 'null',
-  Snackbar: undefined,
-  infinitegrid: {
-    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid/dist/infinitegrid.min.js',
-    buttonText: 'Load More'
-  },
-  isPhotoFigcaption: false,
-  islazyloadPlugin: false,
-  isAnchor: false,
-  percent: {
-    toc: true,
-    rightside: true,
-  },
-  autoDarkmode: false
-}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
-  title: 'Blog Writing Tricks',
-  isHighlightShrink: false,
-  isToc: true,
-  pageType: 'post'
-}</script><link rel="stylesheet" href="/css/site-widgets.css?v=align3"><meta name="generator" content="Hexo 8.1.1"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="https://pica.zhimg.com/80/v2-b6830c2136b7784c0aba649af7ec2867_1440w.jpeg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">Articles</div><div class="length-num">65</div></a><a href="/tags/"><div class="headline">Tags</div><div class="length-num">124</div></a><a href="/categories/"><div class="headline">Categories</div><div class="length-num">17</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> Home</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> Archives</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> Tags</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> Categories</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-list"></i><span> List</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/List/music/"><i class="fa-fw fas fa-music"></i><span> Music</span></a></li><li><a class="site-page child" href="/List/gallery/"><i class="fa-fw fa fa-image"></i><span> Album</span></a></li><li><a class="site-page child" href="/List/movies/"><i class="fa-fw fas fa-video"></i><span> Videos</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/books/"><i class="fa-fw fas fa-book"></i><span> Books</span></a></div><div class="menus_item"><a class="site-page" href="/link/"><i class="fa-fw fas fa-link"></i><span> Link</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> About</span></a></div><div class="menus_item"><a class="site-page" href="/guestbook/"><i class="fa-fw fas fa-comment-dots"></i><span> Guestbook</span></a></div><div class="menus_item"><a class="site-page" target="_blank" rel="noopener" href="https://li-xiang.xyz"><i class="fa-fw fas fa-globe"></i><span> Main site</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(https://raw.githubusercontent.com/XLOverflow/blog-image/main/colin-watts-6YcKNe4yOwE-unsplash.jpg);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">Life is not a race, but a journey</span></a><a class="nav-page-title" href="/"><span class="site-name">Blog Writing Tricks</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  Back to Home</span></span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> Home</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> Archives</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> Tags</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> Categories</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-list"></i><span> List</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/List/music/"><i class="fa-fw fas fa-music"></i><span> Music</span></a></li><li><a class="site-page child" href="/List/gallery/"><i class="fa-fw fa fa-image"></i><span> Album</span></a></li><li><a class="site-page child" href="/List/movies/"><i class="fa-fw fas fa-video"></i><span> Videos</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/books/"><i class="fa-fw fas fa-book"></i><span> Books</span></a></div><div class="menus_item"><a class="site-page" href="/link/"><i class="fa-fw fas fa-link"></i><span> Link</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> About</span></a></div><div class="menus_item"><a class="site-page" href="/guestbook/"><i class="fa-fw fas fa-comment-dots"></i><span> Guestbook</span></a></div><div class="menus_item"><a class="site-page" target="_blank" rel="noopener" href="https://li-xiang.xyz"><i class="fa-fw fas fa-globe"></i><span> Main site</span></a></div></div><!-- Language switch button styled like menu item--><div class="menus_items lang-switch"><div class="menus_item"><a class="site-page lang-toggle" href="/zh/"><i class="fas fa-language fa-fw"></i><span> 中文</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">Blog Writing Tricks</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">Created</span><time class="post-meta-date-created" datetime="2022-07-20T18:12:29.000Z" title="Created 2022-07-20 14:12:29">2022-07-20</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">Updated</span><time class="post-meta-date-updated" datetime="2026-12-07T00:58:54.184Z" title="Updated 2026-12-06 19:58:54">2026-12-06</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/Blog-Setup/">Blog Setup</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">Word Count:</span><span class="word-count">1.2k</span><span class="post-meta-separator">|</span><i class="far fa-clock fa-fw post-meta-icon"></i><span class="post-meta-label">Reading Time:</span><span>7mins</span></span><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">Post Views:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h2 id="bold-and-italic">Bold and Italic</h2>
-<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="strong">**Hello,World!**</span></span><br><span class="line"><span class="emphasis">*Hello,world!*</span></span><br></pre></td></tr></table></figure>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="canonical" href="https://blog.li-xiang.xyz/2022/07/20/Blog/Blog%20Writing%20Tricks/"><link rel="alternate" type="application/rss+xml" title="Xiang Li" href="/feed.xml"><meta name="referrer" content="no-referrer"><link rel="icon" href="/icon.svg"><link rel="alternate" hreflang="zh-Hans" href="/zh/2022/07/20/Blog/Blog%20Writing%20Tricks/"><title>Blog Writing Tricks · Xiang Li</title><link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/theme.css"><script src="/math-config.js" defer></script><script src="/playlist.js" defer></script><script src="/listen.js" defer></script><script src="/reader.js" defer></script></head>
+<body data-id="59" data-api="https://api.li-xiang.xyz"><div id="progress"></div><div class="wrap">
+<header><a class="brand" href="/"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"  fill="currentColor"><defs><mask id="eyes" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><g fill="white"><g transform="rotate(-9 32 32)"><path d="M5 36C6 27 14 12 26 8C37 4 47 7 50 19C52 27 59 28 60 36C61 42 54 46 46 47L50 52C54 58 48 61 43 58L33 48H25L19 56C14 62 7 60 10 53L14 46Q3 45 5 36Z"/><g fill="black"><ellipse cx="31" cy="27" rx="5.8" ry="8"/><ellipse cx="45" cy="26" rx="5" ry="7.3"/></g><ellipse cx="33" cy="27" rx="2.4" ry="4"/><ellipse cx="47" cy="26" rx="2.1" ry="3.7"/></g></g></mask></defs><path mask="url(#eyes)" d="M0 0H64V64H0Z"/></svg> Xiang Li</a><nav class="primary"><a href="/">Home</a><a href="/archives/">Archive</a><a href="/categories/">Categories</a><a href="/tags/">Tags</a><details class="more"><summary>More ⌄</summary><div><a href="/featured/">Selected writing</a><a href="/books/">Books</a><a href="/List/music/">Music</a><a href="/guestbook/">Guestbook</a><a href="https://li-xiang.xyz/#about">About ↗</a><a href="https://li-xiang.xyz/">Main site ↗</a></div></details></nav>
+<div class="tools"><div id="audio-slot"></div><button class="ask" id="openAsk" aria-label="Ask the blog"><span aria-hidden="true">✦</span> Ask</button><button id="find" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><kbd>⌘ K</kbd></button><a href="/zh/2022/07/20/Blog/Blog%20Writing%20Tricks/">中文</a><select id="mode" aria-label="Theme"><option value="auto">◐ Auto</option><option value="light">☀ Light</option><option value="dark">☾ Dark</option></select></div></header>
+<main><div class="crumb"><a href="/">Home</a> / <a href="/topics/personal/">Essays &amp; resources</a></div><div class="read"><article data-writing="{&quot;title&quot;:&quot;Blog Writing Tricks&quot;,&quot;date&quot;:&quot;2022-07-20&quot;,&quot;lang&quot;:&quot;en&quot;,&quot;kind&quot;:&quot;essay&quot;,&quot;topic&quot;:&quot;personal&quot;,&quot;categories&quot;:[&quot;Blog Setup&quot;],&quot;tags&quot;:[&quot;Technical writing&quot;],&quot;series&quot;:null,&quot;order&quot;:99,&quot;featured&quot;:false,&quot;featured_main&quot;:false,&quot;pinned&quot;:false,&quot;toc&quot;:true,&quot;toc_depth&quot;:2,&quot;typography&quot;:&quot;standard&quot;,&quot;numbered&quot;:&quot;auto&quot;,&quot;comments&quot;:true,&quot;technical&quot;:false}"><h1>Blog Writing Tricks</h1><div class="reader-bar"><div class="meta"><time>2022-07-20</time><span>6 min</span><span id="views"></span><a href="#comments">Discussion ↓</a></div><details class="reader-settings"><summary>Reading settings <span> Aa</span></summary><div class="reader-controls"><div role="group" aria-label="Layout"><button data-layout="standard">Standard</button><button data-layout="wide">Wide</button><button data-layout="focus">Focus</button></div><div class="type-size"><button id="smaller" aria-label="Smaller text">A−</button><button id="normal" aria-label="Reset text size">17</button><button id="larger" aria-label="Larger text">A+</button></div></div></details></div><div class="chapter-tools"><details class="only-mobile"><summary>On this page</summary><div class="outline"></div></details><details class="only-mobile sequence"><summary>Related posts</summary><a class="" href="/2025/12/14/Personal/%E6%B7%98%E5%A4%A9ai-agent%E9%9D%A2%E7%BB%8F/">淘天ai agent面经</a><a class="" href="/2022/08/04/Personal/%E5%A4%A7%E4%B8%80%E5%AD%A6%E5%B9%B4%E6%80%BB%E7%BB%93/">大一学年总结</a><a class="active" href="/2022/07/20/Blog/Blog%20Writing%20Tricks/">Blog Writing Tricks</a><a class="" href="/2022/05/25/Blog/useful-links/">useful_links</a></details></div><div class="article-body"><h2 id="bold-and-italic">Bold and Italic</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1"></a>**Hello,World!**</span>
+<span id="cb1-2"><a href="#cb1-2"></a>*Hello,world!*</span></code></pre></div>
 <p><strong>Hello,World!</strong> <em>Hello,world!</em></p>
-<hr />
+<hr>
 <h2 id="inline-html">Inline HTML</h2>
-<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="language-xml"><span class="tag">&lt;<span class="name">p</span>&gt;</span></span>To reboot your computer, press <span class="language-xml"><span class="tag">&lt;<span class="name">kbd</span>&gt;</span></span>ctrl<span class="language-xml"><span class="tag">&lt;/<span class="name">kbd</span>&gt;</span></span>+<span class="language-xml"><span class="tag">&lt;<span class="name">kbd</span>&gt;</span></span>alt<span class="language-xml"><span class="tag">&lt;/<span class="name">kbd</span>&gt;</span></span>+<span class="language-xml"><span class="tag">&lt;<span class="name">kbd</span>&gt;</span></span>del<span class="language-xml"><span class="tag">&lt;/<span class="name">kbd</span>&gt;</span></span>.<span class="language-xml"><span class="tag">&lt;/<span class="name">p</span>&gt;</span></span></span><br></pre></td></tr></table></figure>
+<div class="sourceCode" id="cb2"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1"></a><span class="dt">&lt;</span><span class="kw">p</span><span class="dt">&gt;</span>To reboot your computer, press <span class="dt">&lt;</span><span class="kw">kbd</span><span class="dt">&gt;</span>ctrl<span class="dt">&lt;/</span><span class="kw">kbd</span><span class="dt">&gt;</span>+<span class="dt">&lt;</span><span class="kw">kbd</span><span class="dt">&gt;</span>alt<span class="dt">&lt;/</span><span class="kw">kbd</span><span class="dt">&gt;</span>+<span class="dt">&lt;</span><span class="kw">kbd</span><span class="dt">&gt;</span>del<span class="dt">&lt;/</span><span class="kw">kbd</span><span class="dt">&gt;</span>.<span class="dt">&lt;/</span><span class="kw">p</span><span class="dt">&gt;</span></span></code></pre></div>
 <p>
-To reboot your computer, press
-<kbd>ctrl</kbd>+<kbd>alt</kbd>+<kbd>del</kbd>.
+To reboot your computer, press <kbd>ctrl</kbd>+<kbd>alt</kbd>+<kbd>del</kbd>.
 </p>
-<hr />
+<hr>
 <h2 id="blog-encryption">Blog Encryption</h2>
-<h3 id="install-hexo-blog-encrypt-plugin">Install hexo-blog-encrypt
-Plugin</h3>
+<h3 id="install-hexo-blog-encrypt-plugin">Install hexo-blog-encrypt Plugin</h3>
 <ul>
-<li>Run <code>npm install hexo-blog-encrypt</code> in the hexo
-directory</li>
-<li>Add the following content to the <code>/Hexo/_config.yml</code>
-file:</li>
+<li>Run <code>npm install hexo-blog-encrypt</code> in the hexo directory</li>
+<li>Add the following content to the <code>/Hexo/_config.yml</code> file:</li>
 </ul>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">encrypt</span>:</span><br><span class="line">	<span class="attr">enable</span>:<span class="literal">true</span></span><br></pre></td></tr></table></figure>
+<div class="sourceCode" id="cb3"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb3-1"><a href="#cb3-1"></a>encrypt<span class="op">:</span></span>
+<span id="cb3-2"><a href="#cb3-2"></a>    enable<span class="op">:</span><span class="kw">true</span></span></code></pre></div>
 <h3 id="using-the-plugin">Using the Plugin</h3>
 <ul>
-<li>Add the corresponding text to the header of the blog post where you
-want to use encryption:</li>
+<li>Add the corresponding text to the header of the blog post where you want to use encryption:</li>
 </ul>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">---</span><br><span class="line"><span class="attr">title</span>: <span class="title class_">Hexo</span>加密功能</span><br><span class="line"><span class="attr">date</span>: <span class="number">2019</span>-<span class="number">09</span>-<span class="number">04</span> <span class="number">23</span>:<span class="number">20</span>:<span class="number">00</span>   </span><br><span class="line"><span class="attr">tags</span>: [学习笔记,<span class="title class_">Hexo</span>]</span><br><span class="line"><span class="attr">categories</span>: <span class="title class_">Blog</span> <span class="title class_">Setup</span></span><br><span class="line"><span class="attr">password</span>: smile   </span><br><span class="line"><span class="attr">abstract</span>: <span class="title class_">Welcome</span> to my blog, enter password to read. </span><br><span class="line"><span class="attr">message</span>: 密码输入框上描述性内容</span><br><span class="line">---</span><br></pre></td></tr></table></figure>
+<div class="sourceCode" id="cb4"><pre class="sourceCode javascript"><code class="sourceCode javascript"><span id="cb4-1"><a href="#cb4-1"></a><span class="op">---</span></span>
+<span id="cb4-2"><a href="#cb4-2"></a>title<span class="op">:</span> Hexo加密功能</span>
+<span id="cb4-3"><a href="#cb4-3"></a>date<span class="op">:</span> <span class="dv">2019</span><span class="op">-</span><span class="dv">09</span><span class="op">-</span><span class="bn">04</span> <span class="dv">23</span><span class="op">:</span><span class="dv">20</span><span class="op">:</span><span class="dv">00</span>   </span>
+<span id="cb4-4"><a href="#cb4-4"></a>tags<span class="op">:</span> [学习笔记<span class="op">,</span>Hexo]</span>
+<span id="cb4-5"><a href="#cb4-5"></a>categories<span class="op">:</span> Blog Setup</span>
+<span id="cb4-6"><a href="#cb4-6"></a>password<span class="op">:</span> smile   </span>
+<span id="cb4-7"><a href="#cb4-7"></a>abstract<span class="op">:</span> Welcome to my blog<span class="op">,</span> enter password to read<span class="op">.</span> </span>
+<span id="cb4-8"><a href="#cb4-8"></a>message<span class="op">:</span> 密码输入框上描述性内容</span>
+<span id="cb4-9"><a href="#cb4-9"></a><span class="op">---</span></span></code></pre></div>
 <ul>
 <li>Where:
 <ul>
@@ -194,48 +42,46 @@ want to use encryption:</li>
 <li>message: Descriptive text above the password input box</li>
 </ul></li>
 </ul>
-<p><a
-target="_blank" rel="noopener" href="https://cloud.tencent.com/developer/article/1917942">Original
-Link</a></p>
-<hr />
+<p><a href="https://cloud.tencent.com/developer/article/1917942">Original Link</a></p>
+<hr>
 <h2 id="insert-youtube-videos">Insert YouTube Videos</h2>
 <h3 id="static-image-link">Static Image Link</h3>
-<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">Html version:</span><br><span class="line"></span><br><span class="line"><span class="language-xml"><span class="tag">&lt;<span class="name">a</span> <span class="attr">href</span>=<span class="string">&quot;https://youtu.be/BSlMAJ7SkMA</span></span></span></span><br><span class="line"><span class="string"><span class="tag"><span class="language-xml">&quot;</span> <span class="attr">target</span>=<span class="string">&quot;_blank&quot;</span>&gt;</span></span><span class="language-xml"><span class="tag">&lt;<span class="name">img</span> <span class="attr">src</span>=<span class="string">&quot;https://img.youtube.com/vi/ARted4RniaU/0.jpg&quot;</span></span></span></span><br><span class="line"><span class="tag"><span class="language-xml"><span class="attr">alt</span>=<span class="string">&quot;IMAGE ALT TEXT HERE&quot;</span> <span class="attr">width</span>=<span class="string">&quot;240&quot;</span> <span class="attr">height</span>=<span class="string">&quot;180&quot;</span> <span class="attr">border</span>=<span class="string">&quot;10&quot;</span> /&gt;</span></span><span class="language-xml"><span class="tag">&lt;/<span class="name">a</span>&gt;</span></span></span><br><span class="line"></span><br><span class="line">Pure markdown version:</span><br><span class="line"></span><br><span class="line">[<span class="string">![IMAGE ALT TEXT HERE</span>](<span class="link">https://img.youtube.com/vi/ARted4RniaU/0.jpg</span>)](<span class="link">https://www.youtube.com/watch?v=ARted4RniaU</span>)</span><br><span class="line"></span><br></pre></td></tr></table></figure>
-<p><a href="https://youtu.be/BSlMAJ7SkMA
-" target="_blank"><img src="https://img.youtube.com/vi/ARted4RniaU/0.jpg"
-alt="IMAGE ALT TEXT HERE" width="700" height="500" border="20" /></a></p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb5-1"><a href="#cb5-1"></a><span class="an">Html version:</span></span>
+<span id="cb5-2"><a href="#cb5-2"></a></span>
+<span id="cb5-3"><a href="#cb5-3"></a><span class="dt">&lt;</span><span class="kw">a</span><span class="ot"> href</span><span class="op">=</span><span class="st">"https://youtu.be/BSlMAJ7SkMA</span></span>
+<span id="cb5-4"><a href="#cb5-4"></a><span class="st">"</span><span class="ot"> target</span><span class="op">=</span><span class="st">"_blank"</span><span class="dt">&gt;&lt;</span><span class="kw">img</span><span class="ot"> src</span><span class="op">=</span><span class="st">"https://img.youtube.com/vi/ARted4RniaU/0.jpg"</span></span>
+<span id="cb5-5"><a href="#cb5-5"></a><span class="ot">alt</span><span class="op">=</span><span class="st">"IMAGE ALT TEXT HERE"</span><span class="ot"> width</span><span class="op">=</span><span class="st">"240"</span><span class="ot"> height</span><span class="op">=</span><span class="st">"180"</span><span class="ot"> border</span><span class="op">=</span><span class="st">"10"</span><span class="ot"> </span><span class="dt">/&gt;&lt;/</span><span class="kw">a</span><span class="dt">&gt;</span></span>
+<span id="cb5-6"><a href="#cb5-6"></a></span>
+<span id="cb5-7"><a href="#cb5-7"></a>Pure markdown version:</span>
+<span id="cb5-8"><a href="#cb5-8"></a></span>
+<span id="cb5-9"><a href="#cb5-9"></a><span class="co">[</span><span class="al">![IMAGE ALT TEXT HERE](https://img.youtube.com/vi/ARted4RniaU/0.jpg)</span><span class="co">](https://www.youtube.com/watch?v=ARted4RniaU)</span></span></code></pre></div>
+<p><a href="https://youtu.be/BSlMAJ7SkMA"><img src="https://img.youtube.com/vi/ARted4RniaU/0.jpg" alt="IMAGE ALT TEXT HERE" loading="lazy"></a></p>
 <p>Pure markdown version:</p>
-<p><a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=ARted4RniaU"><img
-src="https://img.youtube.com/vi/ARted4RniaU/0.jpg"
-alt="IMAGE ALT TEXT HERE" /></a></p>
-<hr />
+<p><a href="https://www.youtube.com/watch?v=ARted4RniaU"><img src="https://img.youtube.com/vi/ARted4RniaU/0.jpg" alt="IMAGE ALT TEXT HERE" loading="lazy"></a></p>
+<hr>
 <h3 id="embedded-video">Embedded Video</h3>
 <h4 id="method-1">Method 1:</h4>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">&#123;% youtube video_id %&#125;</span><br></pre></td></tr></table></figure>
-<div class="video-container"><iframe src="https://www.youtube.com/embed/BSlMAJ7SkMA" frameborder="0" loading="lazy" allowfullscreen></iframe></div>
+<pre><code>{% youtube video_id %}</code></pre>
+<div class="video-container"><iframe src="https://www.youtube.com/embed/BSlMAJ7SkMA" loading="lazy" allowfullscreen title="Video"></iframe></div>
 <p>How to find the video ID:</p>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-20%2015.05.24.png" /></p>
-<p>The <strong>string</strong> of letters and numbers after the address
-in the image, such as: BSlMAJ7SkMA</p>
-<hr />
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-20%2015.05.24.png" loading="lazy"></p>
+<p>The <strong>string</strong> of letters and numbers after the address in the image, such as: BSlMAJ7SkMA</p>
+<hr>
 <h4 id="method-2">Method 2:</h4>
-<p>Click the embed option in the image above, which provides HTML code
-(HTML and markdown have some compatibility), and directly copy it to the
-md file.</p>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-20%2015.05.39.png" /></p>
-<div class="note info flat"><p>You can modify some HTML attributes like width and height. Especially
-width=100% will make it stretch to full width.</p>
+<p>Click the embed option in the image above, which provides HTML code (HTML and markdown have some compatibility), and directly copy it to the md file.</p>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-20%2015.05.39.png" loading="lazy"></p>
+<div class="note info flat"><p>You can modify some HTML attributes like width and height. Especially width=100% will make it stretch to full width.</p>
 </div>
-<iframe width="100%" height="400" src="https://www.youtube.com/embed/BSlMAJ7SkMA" title="YouTube video player" frameborder="10" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen>
+<iframe src="https://www.youtube.com/embed/BSlMAJ7SkMA" title="Video" allowfullscreen loading="lazy">
 </iframe>
-<hr />
+<hr>
 <h2 id="block-quote">Block Quote</h2>
 <p>Add quotes to your blog…</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">&#123;% blockquote [author,source] [link] [source_link_title] %&#125;</span><br><span class="line">content</span><br><span class="line">&#123;% endblockquote %&#125;</span><br></pre></td></tr></table></figure>
+<pre><code>{% blockquote [author,source] [link] [source_link_title] %}
+content
+{% endblockquote %}</code></pre>
 <blockquote><p>Thank you for watching!</p>
-<footer><strong>lixiang, daily</strong><cite><a target="_blank" rel="noopener" href="https://hustlixiang21.github.io">Li Xiang's Blog</a></cite></footer></blockquote>
+<footer><strong>lixiang, daily</strong><cite><a href="/">Li Xiang's Blog</a></cite></footer></blockquote>
 
 ---
 
@@ -247,19 +93,42 @@ Can be nested!
 Thank you for watching!
 </p>
 <footer>
-<strong>lixiang,
-daily</strong><cite><a target="_blank" rel="noopener" href="https://hustlixiang21.github.io">Li Xiang’s
-Blog</a></cite>
+<strong>lixiang, daily</strong><cite><a href="/">Li Xiang’s Blog</a></cite>
 </footer>
 </blockquote>
-<footer><strong>lixiang, daily</strong><cite><a target="_blank" rel="noopener" href="https://hustlixiang21.github.io">李翔的博客</a></cite></footer></blockquote>
-<hr />
+<footer><strong>lixiang, daily</strong><cite><a href="/">李翔的博客</a></cite></footer></blockquote>
+<hr>
 <h2 id="note-bootstrap-callout">Note (Bootstrap Callout)</h2>
-<p>Each method is divided into simple, modern, and flat themes, which
-are the so-called styles.</p>
+<p>Each method is divided into simple, modern, and flat themes, which are the so-called styles.</p>
 <p>Here I only show the flat style</p>
 <h3 id="method-1-1">Method 1:</h3>
-<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br></pre></td><td class="code"><pre><span class="line">&#123;% note flat %&#125;</span><br><span class="line">Default note block tag</span><br><span class="line">&#123;% endnote %&#125;</span><br><span class="line"></span><br><span class="line">&#123;% note default flat %&#125;</span><br><span class="line">default note block tag</span><br><span class="line">&#123;% endnote %&#125;</span><br><span class="line"></span><br><span class="line">&#123;% note primary flat %&#125;</span><br><span class="line">primary note block tag</span><br><span class="line">&#123;% endnote %&#125;</span><br><span class="line"></span><br><span class="line">&#123;% note success flat %&#125;</span><br><span class="line">success note block tag</span><br><span class="line">&#123;% endnote %&#125;</span><br><span class="line"></span><br><span class="line">&#123;% note info flat %&#125;</span><br><span class="line">info note block tag</span><br><span class="line">&#123;% endnote %&#125;</span><br><span class="line"></span><br><span class="line">&#123;% note warning flat %&#125;</span><br><span class="line">warning note block tag</span><br><span class="line">&#123;% endnote %&#125;</span><br><span class="line"></span><br><span class="line">&#123;% note danger flat %&#125;</span><br><span class="line">danger note block tag</span><br><span class="line">&#123;% endnote %&#125;</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<div class="sourceCode" id="cb8"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb8-1"><a href="#cb8-1"></a><span class="co">{% note flat %}
+Default note block tag
+{% endnote %}</span></span>
+<span id="cb8-2"><a href="#cb8-2"></a></span>
+<span id="cb8-3"><a href="#cb8-3"></a><span class="co">{% note default flat %}
+default note block tag
+{% endnote %}</span></span>
+<span id="cb8-4"><a href="#cb8-4"></a></span>
+<span id="cb8-5"><a href="#cb8-5"></a><span class="co">{% note primary flat %}
+primary note block tag
+{% endnote %}</span></span>
+<span id="cb8-6"><a href="#cb8-6"></a></span>
+<span id="cb8-7"><a href="#cb8-7"></a><span class="co">{% note success flat %}
+success note block tag
+{% endnote %}</span></span>
+<span id="cb8-8"><a href="#cb8-8"></a></span>
+<span id="cb8-9"><a href="#cb8-9"></a><span class="co">{% note info flat %}
+info note block tag
+{% endnote %}</span></span>
+<span id="cb8-10"><a href="#cb8-10"></a></span>
+<span id="cb8-11"><a href="#cb8-11"></a><span class="co">{% note warning flat %}
+warning note block tag
+{% endnote %}</span></span>
+<span id="cb8-12"><a href="#cb8-12"></a></span>
+<span id="cb8-13"><a href="#cb8-13"></a><span class="co">{% note danger flat %}
+danger note block tag
+{% endnote %}</span></span></code></pre></div>
 <div class="note flat"><p>Default note block tag</p>
 </div>
 <div class="note default flat"><p>default note block tag</p>
@@ -274,9 +143,29 @@ are the so-called styles.</p>
 </div>
 <div class="note danger flat"><p>danger note block tag</p>
 </div>
-<hr />
+<hr>
 <h3 id="method-2-1">Method 2:</h3>
-<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><span class="line">&#123;% note &#x27;fab fa-cc-visa&#x27; flat %&#125;</span><br><span class="line">Are you using Visa or UnionPay</span><br><span class="line">&#123;% endnote %&#125;</span><br><span class="line">&#123;% note blue &#x27;fas fa-bullhorn&#x27; flat %&#125;</span><br><span class="line">2021 is coming soon....</span><br><span class="line">&#123;% endnote %&#125;</span><br><span class="line">&#123;% note pink &#x27;fas fa-car-crash&#x27; flat %&#125;</span><br><span class="line">Drive carefully, safety first</span><br><span class="line">&#123;% endnote %&#125;</span><br><span class="line">&#123;% note red &#x27;fas fa-fan&#x27; flat%&#125;</span><br><span class="line">Is this three blades or four?</span><br><span class="line">&#123;% endnote %&#125;</span><br><span class="line">&#123;% note orange &#x27;fas fa-battery-half&#x27; flat %&#125;</span><br><span class="line">Are you using Visa or UnionPay</span><br><span class="line">&#123;% endnote %&#125;</span><br><span class="line">&#123;% note purple &#x27;far fa-hand-scissors&#x27; flat %&#125;</span><br><span class="line">Rock Paper Scissors</span><br><span class="line">&#123;% endnote %&#125;</span><br><span class="line">&#123;% note green &#x27;fab fa-internet-explorer&#x27; flat %&#125;</span><br><span class="line">The browser that frontend developers hate the most</span><br><span class="line">&#123;% endnote %&#125;</span><br></pre></td></tr></table></figure>
+<div class="sourceCode" id="cb9"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb9-1"><a href="#cb9-1"></a><span class="co">{% note 'fab fa-cc-visa' flat %}
+Are you using Visa or UnionPay
+{% endnote %}</span></span>
+<span id="cb9-2"><a href="#cb9-2"></a><span class="co">{% note blue 'fas fa-bullhorn' flat %}
+2021 is coming soon....
+{% endnote %}</span></span>
+<span id="cb9-3"><a href="#cb9-3"></a><span class="co">{% note pink 'fas fa-car-crash' flat %}
+Drive carefully, safety first
+{% endnote %}</span></span>
+<span id="cb9-4"><a href="#cb9-4"></a><span class="co">{% note red 'fas fa-fan' flat%}
+Is this three blades or four?
+{% endnote %}</span></span>
+<span id="cb9-5"><a href="#cb9-5"></a><span class="co">{% note orange 'fas fa-battery-half' flat %}
+Are you using Visa or UnionPay
+{% endnote %}</span></span>
+<span id="cb9-6"><a href="#cb9-6"></a><span class="co">{% note purple 'far fa-hand-scissors' flat %}
+Rock Paper Scissors
+{% endnote %}</span></span>
+<span id="cb9-7"><a href="#cb9-7"></a><span class="co">{% note green 'fab fa-internet-explorer' flat %}
+The browser that frontend developers hate the most
+{% endnote %}</span></span></code></pre></div>
 <div class="note icon-padding flat"><i class="note-icon fab fa-cc-visa"></i><p>Are you using Visa or UnionPay</p>
 </div>
 <div class="note blue icon-padding flat"><i class="note-icon fas fa-bullhorn"></i><p>2021 is coming soon….</p>
@@ -291,209 +180,74 @@ are the so-called styles.</p>
 </div>
 <div class="note green icon-padding flat"><i class="note-icon fab fa-internet-explorer"></i><p>The browser that frontend developers hate the most</p>
 </div>
-<hr />
+<hr>
 <h2 id="tabs">Tabs</h2>
-<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">&#123;% tabs test1 %&#125;</span><br><span class="line">&lt;!-- tab --&gt;</span><br><span class="line"><span class="strong">**This is Tab 1.**</span></span><br><span class="line">&lt;!-- endtab --&gt;</span><br><span class="line"></span><br><span class="line">&lt;!-- tab --&gt;</span><br><span class="line"><span class="strong">**This is Tab 2.**</span></span><br><span class="line">&lt;!-- endtab --&gt;</span><br><span class="line"></span><br><span class="line">&lt;!-- tab --&gt;</span><br><span class="line"><span class="strong">**This is Tab 3.**</span></span><br><span class="line">&lt;!-- endtab --&gt;</span><br><span class="line">&#123;% endtabs %&#125;</span><br></pre></td></tr></table></figure>
-<div class="tabs"><div class="nav-tabs"><button type="button" class="tab active">test1 1</button><button type="button" class="tab">test1 2</button><button type="button" class="tab">test1 3</button></div><div class="tab-contents"><div class="tab-item-content active"><p><strong>This is Tab 1.</strong></p></div><div class="tab-item-content"><p><strong>This is Tab 2.</strong></p></div><div class="tab-item-content"><p><strong>This is Tab 3.</strong></p></div></div><div class="tab-to-top"><button type="button" aria-label="scroll to top"><i class="fas fa-arrow-up"></i></button></div></div>
-<hr />
+<div class="sourceCode" id="cb10"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb10-1"><a href="#cb10-1"></a><span class="co">{% tabs test1 %}
+<!-- tab -->
+**This is Tab 1.**
+<!-- endtab -->
+
+<!-- tab -->
+**This is Tab 2.**
+<!-- endtab -->
+
+<!-- tab -->
+**This is Tab 3.**
+<!-- endtab -->
+{% endtabs %}</span></span></code></pre></div>
+<div class="tabs"><div class="nav-tabs"><button type="button" class="tab active">test1 1</button><button type="button" class="tab">test1 2</button><button type="button" class="tab">test1 3</button></div><div class="tab-contents"><div class="tab-item-content active"><p><strong>This is Tab 1.</strong></p></div><div class="tab-item-content"><p><strong>This is Tab 2.</strong></p></div><div class="tab-item-content"><p><strong>This is Tab 3.</strong></p></div></div><div class="tab-to-top"><button type="button"><i class="fas fa-arrow-up"></i></button></div></div>
+<hr>
 <h2 id="button">Button</h2>
 <h3 id="inline">Inline</h3>
-<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">This is my website, click the button &#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly %&#125;</span><br><span class="line">This is my website, click the button &#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly,,outline%&#125;</span><br></pre></td></tr></table></figure>
-<p>This is my website, click the button <a class="btn-beautify " target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><span>Butterfly</span></a> This is my
-website, click the button <a class="btn-beautify outline" target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><span>Butterfly</span></a></p>
-<hr />
+<div class="sourceCode" id="cb11"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb11-1"><a href="#cb11-1"></a>This is my website, click the button <span class="co">{% btn 'https://butterfly.js.org',Butterfly %}</span></span>
+<span id="cb11-2"><a href="#cb11-2"></a>This is my website, click the button <span class="co">{% btn 'https://butterfly.js.org',Butterfly,,outline%}</span></span></code></pre></div>
+<p>This is my website, click the button <a class="btn-beautify " href="https://butterfly.js.org/" title="Butterfly"><span>Butterfly</span></a> This is my website, click the button <a class="btn-beautify outline" href="https://butterfly.js.org/" title="Butterfly"><span>Butterfly</span></a></p>
+<hr>
 <h3 id="block">Block</h3>
-<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">This is my website, click the button  &#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly,far fa-hand-point-right,block larger %&#125;</span><br><span class="line">This is my website, click the button  &#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly,far fa-hand-point-right,block center larger %&#125;</span><br><span class="line">This is my website, click the button  &#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly,far fa-hand-point-right,block right blue larger %&#125;</span><br></pre></td></tr></table></figure>
-<p>This is my website, click the button <a class="btn-beautify block larger" target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a> This is my
-website, click the button <a class="btn-beautify block center larger" target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a> This is my website, click the
-button <a class="btn-beautify block right blue larger" target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a></p>
-<hr />
+<div class="sourceCode" id="cb12"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb12-1"><a href="#cb12-1"></a>This is my website, click the button  <span class="co">{% btn 'https://butterfly.js.org',Butterfly,far fa-hand-point-right,block larger %}</span></span>
+<span id="cb12-2"><a href="#cb12-2"></a>This is my website, click the button  <span class="co">{% btn 'https://butterfly.js.org',Butterfly,far fa-hand-point-right,block center larger %}</span></span>
+<span id="cb12-3"><a href="#cb12-3"></a>This is my website, click the button  <span class="co">{% btn 'https://butterfly.js.org',Butterfly,far fa-hand-point-right,block right blue larger %}</span></span></code></pre></div>
+<p>This is my website, click the button <a class="btn-beautify block larger" href="https://butterfly.js.org/" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a> This is my website, click the button <a class="btn-beautify block center larger" href="https://butterfly.js.org/" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a> This is my website, click the button <a class="btn-beautify block right blue larger" href="https://butterfly.js.org/" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a></p>
+<hr>
 <h3 id="options">Options</h3>
-<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="language-xml"><span class="tag">&lt;<span class="name">div</span> <span class="attr">class</span>=<span class="string">&quot;btn-center&quot;</span>&gt;</span></span></span><br><span class="line">&#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly,far fa-hand-point-right,larger %&#125;</span><br><span class="line">&#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly,far fa-hand-point-right,blue larger %&#125;</span><br><span class="line">&#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly,far fa-hand-point-right,pink larger %&#125;</span><br><span class="line">&#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly,far fa-hand-point-right,red larger %&#125;</span><br><span class="line">&#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly,far fa-hand-point-right,purple larger %&#125;</span><br><span class="line">&#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly,far fa-hand-point-right,orange larger %&#125;</span><br><span class="line">&#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly,far fa-hand-point-right,green larger %&#125;</span><br><span class="line"><span class="language-xml"><span class="tag">&lt;/<span class="name">div</span>&gt;</span></span></span><br></pre></td></tr></table></figure>
+<div class="sourceCode" id="cb13"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb13-1"><a href="#cb13-1"></a><span class="dt">&lt;</span><span class="kw">div</span><span class="ot"> class</span><span class="op">=</span><span class="st">"btn-center"</span><span class="dt">&gt;</span></span>
+<span id="cb13-2"><a href="#cb13-2"></a><span class="co">{% btn 'https://butterfly.js.org',Butterfly,far fa-hand-point-right,larger %}</span></span>
+<span id="cb13-3"><a href="#cb13-3"></a><span class="co">{% btn 'https://butterfly.js.org',Butterfly,far fa-hand-point-right,blue larger %}</span></span>
+<span id="cb13-4"><a href="#cb13-4"></a><span class="co">{% btn 'https://butterfly.js.org',Butterfly,far fa-hand-point-right,pink larger %}</span></span>
+<span id="cb13-5"><a href="#cb13-5"></a><span class="co">{% btn 'https://butterfly.js.org',Butterfly,far fa-hand-point-right,red larger %}</span></span>
+<span id="cb13-6"><a href="#cb13-6"></a><span class="co">{% btn 'https://butterfly.js.org',Butterfly,far fa-hand-point-right,purple larger %}</span></span>
+<span id="cb13-7"><a href="#cb13-7"></a><span class="co">{% btn 'https://butterfly.js.org',Butterfly,far fa-hand-point-right,orange larger %}</span></span>
+<span id="cb13-8"><a href="#cb13-8"></a><span class="co">{% btn 'https://butterfly.js.org',Butterfly,far fa-hand-point-right,green larger %}</span></span>
+<span id="cb13-9"><a href="#cb13-9"></a><span class="dt">&lt;/</span><span class="kw">div</span><span class="dt">&gt;</span></span></code></pre></div>
 <div class="btn-center">
-<a class="btn-beautify larger" target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
-<a class="btn-beautify blue larger" target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
-<a class="btn-beautify pink larger" target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
-<a class="btn-beautify red larger" target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
-<a class="btn-beautify purple larger" target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
-<a class="btn-beautify orange larger" target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
-<a class="btn-beautify green larger" target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
+<a class="btn-beautify larger" href="https://butterfly.js.org/" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
+<a class="btn-beautify blue larger" href="https://butterfly.js.org/" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
+<a class="btn-beautify pink larger" href="https://butterfly.js.org/" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
+<a class="btn-beautify red larger" href="https://butterfly.js.org/" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
+<a class="btn-beautify purple larger" href="https://butterfly.js.org/" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
+<a class="btn-beautify orange larger" href="https://butterfly.js.org/" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
+<a class="btn-beautify green larger" href="https://butterfly.js.org/" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
 </div>
-<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="language-xml"><span class="tag">&lt;<span class="name">div</span> <span class="attr">class</span>=<span class="string">&quot;btn-center&quot;</span>&gt;</span></span></span><br><span class="line">&#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly,far fa-hand-point-right,outline larger %&#125;</span><br><span class="line">&#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly,far fa-hand-point-right,outline blue larger %&#125;</span><br><span class="line">&#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly,far fa-hand-point-right,outline pink larger %&#125;</span><br><span class="line">&#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly,far fa-hand-point-right,outline red larger %&#125;</span><br><span class="line">&#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly,far fa-hand-point-right,outline purple larger %&#125;</span><br><span class="line">&#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly,far fa-hand-point-right,outline orange larger %&#125;</span><br><span class="line">&#123;% btn &#x27;https://butterfly.js.org&#x27;,Butterfly,far fa-hand-point-right,outline green larger %&#125;</span><br><span class="line"><span class="language-xml"><span class="tag">&lt;/<span class="name">div</span>&gt;</span></span></span><br></pre></td></tr></table></figure>
+<div class="sourceCode" id="cb14"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb14-1"><a href="#cb14-1"></a><span class="dt">&lt;</span><span class="kw">div</span><span class="ot"> class</span><span class="op">=</span><span class="st">"btn-center"</span><span class="dt">&gt;</span></span>
+<span id="cb14-2"><a href="#cb14-2"></a><span class="co">{% btn 'https://butterfly.js.org',Butterfly,far fa-hand-point-right,outline larger %}</span></span>
+<span id="cb14-3"><a href="#cb14-3"></a><span class="co">{% btn 'https://butterfly.js.org',Butterfly,far fa-hand-point-right,outline blue larger %}</span></span>
+<span id="cb14-4"><a href="#cb14-4"></a><span class="co">{% btn 'https://butterfly.js.org',Butterfly,far fa-hand-point-right,outline pink larger %}</span></span>
+<span id="cb14-5"><a href="#cb14-5"></a><span class="co">{% btn 'https://butterfly.js.org',Butterfly,far fa-hand-point-right,outline red larger %}</span></span>
+<span id="cb14-6"><a href="#cb14-6"></a><span class="co">{% btn 'https://butterfly.js.org',Butterfly,far fa-hand-point-right,outline purple larger %}</span></span>
+<span id="cb14-7"><a href="#cb14-7"></a><span class="co">{% btn 'https://butterfly.js.org',Butterfly,far fa-hand-point-right,outline orange larger %}</span></span>
+<span id="cb14-8"><a href="#cb14-8"></a><span class="co">{% btn 'https://butterfly.js.org',Butterfly,far fa-hand-point-right,outline green larger %}</span></span>
+<span id="cb14-9"><a href="#cb14-9"></a><span class="dt">&lt;/</span><span class="kw">div</span><span class="dt">&gt;</span></span></code></pre></div>
 <div class="btn-center">
-<a class="btn-beautify outline larger" target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
-<a class="btn-beautify outline blue larger" target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
-<a class="btn-beautify outline pink larger" target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
-<a class="btn-beautify outline red larger" target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
-<a class="btn-beautify outline purple larger" target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
-<a class="btn-beautify outline orange larger" target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
-<a class="btn-beautify outline green larger" target="_blank" rel="noopener" href="https://butterfly.js.org" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
+<a class="btn-beautify outline larger" href="https://butterfly.js.org/" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
+<a class="btn-beautify outline blue larger" href="https://butterfly.js.org/" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
+<a class="btn-beautify outline pink larger" href="https://butterfly.js.org/" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
+<a class="btn-beautify outline red larger" href="https://butterfly.js.org/" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
+<a class="btn-beautify outline purple larger" href="https://butterfly.js.org/" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
+<a class="btn-beautify outline orange larger" href="https://butterfly.js.org/" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
+<a class="btn-beautify outline green larger" href="https://butterfly.js.org/" title="Butterfly"><i class="far fa-hand-point-right"></i><span>Butterfly</span></a>
 </div>
-</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>Author: </span><span class="post-copyright-info"><a href="https://blog.li-xiang.xyz">Xiang Li</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>Link: </span><span class="post-copyright-info"><a href="https://blog.li-xiang.xyz/2022/07/20/Blog/Blog%20Writing%20Tricks/">https://blog.li-xiang.xyz/2022/07/20/Blog/Blog%20Writing%20Tricks/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>Copyright Notice: </span><span class="post-copyright-info">All articles on this blog are licensed under <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> unless otherwise stated.</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/Blog-Writing-Tips/">Blog Writing Tips</a></div><div class="post-share"><div class="social-share" data-image="https://raw.githubusercontent.com/XLOverflow/blog-image/main/colin-watts-6YcKNe4yOwE-unsplash.jpg" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/2022/07/20/CPP/Important%20Points%20to%20Note%20in%20C++%20Basics/" title="Important Points to Note in C++ Basics"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/ann-savchenko-H0h_89iFsWs-unsplash.jpg" onerror="onerror=null;src='/img/404.jpg'" alt="cover of previous post"><div class="info"><div class="info-1"><div class="info-item-1">Previous</div><div class="info-item-2">Important Points to Note in C++ Basics</div></div><div class="info-2"><div class="info-item-1">Common pitfalls to note when transitioning from C to C++</div></div></div></a><a class="pagination-related" href="/2022/07/17/Tools/Git%20Remote%20Connection/" title="Git Remote Connection"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/david-kaloczi-012FTEA0ZQ0-unsplash.jpg" onerror="onerror=null;src='/img/404.jpg'" alt="cover of next post"><div class="info text-right"><div class="info-1"><div class="info-item-1">Next</div><div class="info-item-2">Git Remote Connection</div></div><div class="info-2"><div class="info-item-1">Establishing connection between git and github, uploading files</div></div></div></a></nav><hr class="custom-hr"/><div id="post-comment"><div class="comment-head"><div class="comment-headline"><i class="fas fa-comments fa-fw"></i><span> Comments</span></div></div><div class="comment-wrap"><div><div id="gitalk-container"></div></div></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="https://pica.zhimg.com/80/v2-b6830c2136b7784c0aba649af7ec2867_1440w.jpeg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Xiang Li</div><div class="author-info-description">Xiang Li's Blog</div><div class="site-data"><a href="/archives/"><div class="headline">Articles</div><div class="length-num">65</div></a><a href="/tags/"><div class="headline">Tags</div><div class="length-num">124</div></a><a href="/categories/"><div class="headline">Categories</div><div class="length-num">17</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/XLOverflow"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>Announcement</span></div><div class="announcement_content">Writing it down until it makes sense.</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>Contents</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#bold-and-italic"><span class="toc-number">1.</span> <span class="toc-text">Bold and Italic</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#inline-html"><span class="toc-number">2.</span> <span class="toc-text">Inline HTML</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#blog-encryption"><span class="toc-number">3.</span> <span class="toc-text">Blog Encryption</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#install-hexo-blog-encrypt-plugin"><span class="toc-number">3.1.</span> <span class="toc-text">Install hexo-blog-encrypt
-Plugin</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#using-the-plugin"><span class="toc-number">3.2.</span> <span class="toc-text">Using the Plugin</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#insert-youtube-videos"><span class="toc-number">4.</span> <span class="toc-text">Insert YouTube Videos</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#static-image-link"><span class="toc-number">4.1.</span> <span class="toc-text">Static Image Link</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#embedded-video"><span class="toc-number">4.2.</span> <span class="toc-text">Embedded Video</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#method-1"><span class="toc-number">4.2.1.</span> <span class="toc-text">Method 1:</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#method-2"><span class="toc-number">4.2.2.</span> <span class="toc-text">Method 2:</span></a></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#block-quote"><span class="toc-number">5.</span> <span class="toc-text">Block Quote</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#note-bootstrap-callout"><span class="toc-number">6.</span> <span class="toc-text">Note (Bootstrap Callout)</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#method-1-1"><span class="toc-number">6.1.</span> <span class="toc-text">Method 1:</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#method-2-1"><span class="toc-number">6.2.</span> <span class="toc-text">Method 2:</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#tabs"><span class="toc-number">7.</span> <span class="toc-text">Tabs</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#button"><span class="toc-number">8.</span> <span class="toc-text">Button</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#inline"><span class="toc-number">8.1.</span> <span class="toc-text">Inline</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#block"><span class="toc-number">8.2.</span> <span class="toc-text">Block</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#options"><span class="toc-number">8.3.</span> <span class="toc-text">Options</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>Recent Posts</span></div><div class="aside-list"><div class="aside-list-item"><a class="thumbnail" href="/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/" title="CS336 Language Modeling: Kernels and Triton (Lecture 6)"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="CS336 Language Modeling: Kernels and Triton (Lecture 6)"/></a><div class="content"><a class="title" href="/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/" title="CS336 Language Modeling: Kernels and Triton (Lecture 6)">CS336 Language Modeling: Kernels and Triton (Lecture 6)</a><time datetime="2026-12-06T19:45:00.000Z" title="Created 2026-12-06 14:45:00">2026-12-06</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/11/17/Deep-Learning/Diffusion-RL-From-Dual-Tower-To-FlowGRPO/" title="How Diffusion Models Do Reinforcement Learning: From the Cosmos3 Dual Tower to One Round of FlowGRPO"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/posts/Diffusion-RL-From-Dual-Tower-To-FlowGRPO/01-three-architectures.png" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="How Diffusion Models Do Reinforcement Learning: From the Cosmos3 Dual Tower to One Round of FlowGRPO"/></a><div class="content"><a class="title" href="/2026/11/17/Deep-Learning/Diffusion-RL-From-Dual-Tower-To-FlowGRPO/" title="How Diffusion Models Do Reinforcement Learning: From the Cosmos3 Dual Tower to One Round of FlowGRPO">How Diffusion Models Do Reinforcement Learning: From the Cosmos3 Dual Tower to One Round of FlowGRPO</a><time datetime="2026-11-17T01:30:00.000Z" title="Created 2026-11-16 20:30:00">2026-11-16</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/11/16/CS336/CS336-Lec5-GPUs/" title="CS336 Language Modeling: GPUs (Lecture 5)"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="CS336 Language Modeling: GPUs (Lecture 5)"/></a><div class="content"><a class="title" href="/2026/11/16/CS336/CS336-Lec5-GPUs/" title="CS336 Language Modeling: GPUs (Lecture 5)">CS336 Language Modeling: GPUs (Lecture 5)</a><time datetime="2026-11-16T03:10:00.000Z" title="Created 2026-11-15 22:10:00">2026-11-15</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/04/07/11711-Advanced-NLP/11711-Advanced-NLP-Parallelism-Scaling/" title="11-711 Advanced NLP: Parallelism and Scaling"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20260126152238836.png" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="11-711 Advanced NLP: Parallelism and Scaling"/></a><div class="content"><a class="title" href="/2026/04/07/11711-Advanced-NLP/11711-Advanced-NLP-Parallelism-Scaling/" title="11-711 Advanced NLP: Parallelism and Scaling">11-711 Advanced NLP: Parallelism and Scaling</a><time datetime="2026-04-07T03:00:00.000Z" title="Created 2026-04-06 23:00:00">2026-04-06</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/04/07/11711-Advanced-NLP/11711-Advanced-NLP-Quantization/" title="11-711 Advanced NLP: Quantization"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20260126152238836.png" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="11-711 Advanced NLP: Quantization"/></a><div class="content"><a class="title" href="/2026/04/07/11711-Advanced-NLP/11711-Advanced-NLP-Quantization/" title="11-711 Advanced NLP: Quantization">11-711 Advanced NLP: Quantization</a><time datetime="2026-04-07T02:00:00.000Z" title="Created 2026-04-06 22:00:00">2026-04-06</time></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By Xiang Li</span><span class="framework-info"><span>Framework </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.1</a><span class="footer-separator">|</span><span>Theme </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.4.3</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="Reading Mode"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="Toggle Between Light and Dark Mode"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="Toggle Between Single-column and Double-column"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="Settings"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="Table of Contents"><i class="fas fa-list-ul"></i></button><a id="to_comment" href="#post-comment" title="Scroll to Comments"><i class="fas fa-comments"></i></a><button id="go-up" type="button" title="Back to Top"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js"></script><script src="/js/main.js"></script><div class="js-pjax"><script>(() => {
-  const loadMathjax = () => {
-    if (!window.MathJax) {
-      window.MathJax = {
-        tex: {
-          inlineMath: [['$', '$'], ['\\(', '\\)']],
-          tags: 'none',
-        },
-        chtml: {
-          scale: 1.1
-        },
-        options: {
-          enableMenu: true,
-          renderActions: {
-            findScript: [10, doc => {
-              for (const node of document.querySelectorAll('script[type^="math/tex"]')) {
-                const display = !!node.type.match(/; *mode=display/)
-                const math = new doc.options.MathItem(node.textContent, doc.inputJax[0], display)
-                const text = document.createTextNode('')
-                node.parentNode.replaceChild(text, node)
-                math.start = {node: text, delim: '', n: 0}
-                math.end = {node: text, delim: '', n: 0}
-                doc.math.push(math)
-              }
-            }, '']
-          }
-        }
-      }
+</div><div class="tags"><a href="/tags/Blog-Writing-Tips/">Technical writing</a></div><div class="line reaction"><button id="like">♡ Like</button><button id="share">Copy link ↗</button></div><div class="next"><a href="/2022/08/04/Personal/%E5%A4%A7%E4%B8%80%E5%AD%A6%E5%B9%B4%E6%80%BB%E7%BB%93/"><small>← Previous</small>大一学年总结</a><a href="/2022/05/25/Blog/useful-links/"><small>Next →</small>useful_links</a></div><section id="comments"><div class="line"><h2>Discussion</h2><a href="https://github.com/XLOverflow/blog-comments/issues/3" target="_blank">GitHub ↗</a></div><div id="gitalk-container" data-key="09e0c90323b3a1c7b6d53a791f5bff6d" data-client="fb37ffde539166b338d8" data-issue="3"></div></section></article><nav class="toc"><details class="toc-root" open><summary>On this page</summary><div class="outline"></div></details><details open><summary>Essays & resources</summary><a class="" href="/2025/12/14/Personal/%E6%B7%98%E5%A4%A9ai-agent%E9%9D%A2%E7%BB%8F/">淘天ai agent面经</a><a class="" href="/2022/08/04/Personal/%E5%A4%A7%E4%B8%80%E5%AD%A6%E5%B9%B4%E6%80%BB%E7%BB%93/">大一学年总结</a><a class="active" href="/2022/07/20/Blog/Blog%20Writing%20Tricks/">Blog Writing Tricks</a><a class="" href="/2022/05/25/Blog/useful-links/">useful_links</a></details></nav></div></main><footer><section><a href="/featured/">Selected writing</a><a href="/books/">Books</a><a href="/List/music/">Music</a><a href="/guestbook/">Guestbook</a><a href="https://li-xiang.xyz/#about">About ↗</a></section><section class="last"><button id="up" hidden>↑ Back to top</button><span>Still learning. Still building.</span><span id="totals"></span><a href="/feed.xml">RSS</a></section></footer></div>
 
-      const script = document.createElement('script')
-      script.src = 'https://cdn.jsdelivr.net/npm/mathjax/es5/tex-mml-chtml.min.js'
-      script.id = 'MathJax-script'
-      script.async = true
-      document.head.appendChild(script)
-    } else {
-      MathJax.startup.document.state(0)
-      MathJax.texReset()
-      MathJax.typesetPromise()
-    }
-  }
-
-  btf.addGlobalFn('encrypt', loadMathjax, 'mathjax')
-  window.pjax ? loadMathjax() : window.addEventListener('load', loadMathjax)
-})()</script><script>(() => {
-  const isShuoshuo = GLOBAL_CONFIG_SITE.pageType === 'shuoshuo'
-  const option = null
-
-  const commentCount = n => {
-    const isCommentCount = document.querySelector('#post-meta .gitalk-comment-count')
-    if (isCommentCount) {
-      isCommentCount.textContent= n
-    }
-  }
-
-  const initGitalk = (el, path) => {
-    if (isShuoshuo) {
-      window.shuoshuoComment.destroyGitalk = () => {
-        if (el.children.length) {
-          el.innerHTML = ''
-          el.classList.add('no-comment')
-        }
-      }
-    }
-
-    const gitalk = new Gitalk({
-      clientID: 'fb37ffde539166b338d8',
-      clientSecret: '00c01014243d312219aa68b6a2e22f7f19f4c8ef',
-      repo: 'blog-comments',
-      owner: 'XLOverflow',
-      admin: ['XLOverflow'],
-      updateCountCallback: commentCount,
-      ...option,
-      id: isShuoshuo ? path : (option && option.id) || '866dca476f92e1d9559440df3a0e5fb6'
-    })
-
-    gitalk.render('gitalk-container')
-  }
-
-  const loadGitalk = async(el, path) => {
-    if (typeof Gitalk === 'function') initGitalk(el, path)
-    else {
-      await btf.getCSS('https://cdn.jsdelivr.net/npm/gitalk/dist/gitalk.min.css')
-      await btf.getScript('https://cdn.jsdelivr.net/npm/gitalk/dist/gitalk.min.js')
-      initGitalk(el, path)
-    }
-  }
-
-  if (isShuoshuo) {
-    'Gitalk' === 'Gitalk'
-      ? window.shuoshuoComment = { loadComment: loadGitalk }
-      : window.loadOtherComment = loadGitalk
-    return
-  }
-
-  if ('Gitalk' === 'Gitalk' || !true) {
-    if (true) btf.loadComment(document.getElementById('gitalk-container'), loadGitalk)
-    else loadGitalk()
-  } else {
-    window.loadOtherComment = loadGitalk
-  }
-})()</script></div><script defer src="/music/playlist.js"></script><script defer src="/js/site-widgets.js?v=align3"></script><script id="canvas_nest" defer="defer" color="0,0,255" opacity="0.7" zIndex="-1" count="99" mobile="false" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/dist/canvas-nest.min.js"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aplayer/dist/APlayer.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/aplayer/dist/APlayer.min.js"></script><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/metingjs/dist/Meting.min.js"></script><script>(() => {
-  const destroyAplayer = () => {
-    if (window.aplayers) {
-      for (let i = 0; i < window.aplayers.length; i++) {
-        if (!window.aplayers[i].options.fixed) {
-          window.aplayers[i].destroy()
-        }
-      }
-    }
-  }
-
-  const runMetingJS = () => {
-    typeof loadMeting === 'function' && document.getElementsByClassName('aplayer').length && loadMeting()
-  }
-
-  btf.addGlobalFn('pjaxSend', destroyAplayer, 'destroyAplayer')
-  btf.addGlobalFn('pjaxComplete', loadMeting, 'runMetingJS')
-})()</script><script src="https://cdn.jsdelivr.net/npm/pjax/pjax.min.js"></script><script>(() => {
-  const pjaxSelectors = ["head > title","#config-diff","#body-wrap","#rightside-config-hide","#rightside-config-show",".js-pjax"]
-
-  window.pjax = new Pjax({
-    elements: 'a:not([target="_blank"])',
-    selectors: pjaxSelectors,
-    cacheBust: false,
-    analytics: false,
-    scrollRestoration: false
-  })
-
-  const triggerPjaxFn = (val) => {
-    if (!val) return
-    Object.values(val).forEach(fn => fn())
-  }
-
-  document.addEventListener('pjax:send', () => {
-    // removeEventListener
-    btf.removeGlobalFnEvent('pjaxSendOnce')
-    btf.removeGlobalFnEvent('themeChange')
-
-    // reset readmode
-    const $bodyClassList = document.body.classList
-    if ($bodyClassList.contains('read-mode')) $bodyClassList.remove('read-mode')
-
-    triggerPjaxFn(window.globalFn.pjaxSend)
-  })
-
-  document.addEventListener('pjax:complete', () => {
-    btf.removeGlobalFnEvent('pjaxCompleteOnce')
-    document.querySelectorAll('script[data-pjax]').forEach(item => {
-      const newScript = document.createElement('script')
-      const content = item.text || item.textContent || item.innerHTML || ""
-      Array.from(item.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value))
-      newScript.appendChild(document.createTextNode(content))
-      item.parentNode.replaceChild(newScript, item)
-    })
-
-    triggerPjaxFn(window.globalFn.pjaxComplete)
-  })
-
-  document.addEventListener('pjax:error', e => {
-    if (e.request.status === 404) {
-      const usePjax = true
-      false
-        ? (usePjax ? pjax.loadUrl('/404.html') : window.location.href = '/404.html')
-        : window.location.href = e.request.responseURL
-    }
-  })
-})()</script><script async data-pjax src="data:text/javascript,"></script></div></body></html>
+<dialog id="search"><div class="line"><input id="q" type="search" placeholder="Search both languages, topics and text"><button data-close>Esc</button></div><div id="results"></div></dialog>
+<dialog id="ask"><div class="line"><strong>Ask the blog</strong><button data-close>✕</button></div><p class="hint">Answers use published articles. Questions and excerpts go to the model provider.</p><div class="examples"><button>How does TinyKV use Raft?</button><button>What is Triton?</button></div><div id="answers" aria-live="polite"></div><form id="askForm"><input name="question" required minlength="3" maxlength="500" placeholder="Ask a question"><button class="solid">Ask</button></form></dialog>
+<dialog id="zoom"><button data-close>✕</button><img alt=""></dialog></body></html>

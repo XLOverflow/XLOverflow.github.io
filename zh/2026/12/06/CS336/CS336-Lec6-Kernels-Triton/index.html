@@ -1,211 +1,29 @@
-<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>CS336 语言建模：Kernels 与 Triton（第 6 讲） | Life is not a race, but a journey</title><meta name="author" content="Xiang Li"><meta name="copyright" content="Xiang Li"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="本文总结了CS336课程第六讲的内容：从硬件角度回顾 GPU（warp、occupancy、bank conflict、coalescing、wave quantization），怎么做 benchmark 和 profile，以及用 Triton 手写 GeLU、softmax、row sum 和带 tiling 的 matmul 四个 kernel。">
-<meta property="og:type" content="article">
-<meta property="og:title" content="CS336 语言建模：Kernels 与 Triton（第 6 讲）">
-<meta property="og:url" content="https://blog.li-xiang.xyz/zh/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/index.html">
-<meta property="og:site_name" content="Life is not a race, but a journey">
-<meta property="og:description" content="本文总结了CS336课程第六讲的内容：从硬件角度回顾 GPU（warp、occupancy、bank conflict、coalescing、wave quantization），怎么做 benchmark 和 profile，以及用 Triton 手写 GeLU、softmax、row sum 和带 tiling 的 matmul 四个 kernel。">
-<meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png">
-<meta property="article:published_time" content="2026-12-06T19:45:00.000Z">
-<meta property="article:modified_time" content="2026-12-07T00:58:54.209Z">
-<meta property="article:author" content="Xiang Li">
-<meta property="article:tag" content="Study Notes">
-<meta property="article:tag" content="AI">
-<meta property="article:tag" content="LLM">
-<meta property="article:tag" content="CS336">
-<meta property="article:tag" content="Stanford">
-<meta property="article:tag" content="GPU">
-<meta property="article:tag" content="CUDA">
-<meta property="article:tag" content="Triton">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:image" content="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png"><script type="application/ld+json">{
-  "@context": "https://schema.org",
-  "@type": "BlogPosting",
-  "headline": "CS336 语言建模：Kernels 与 Triton（第 6 讲）",
-  "url": "https://blog.li-xiang.xyz/zh/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/",
-  "image": "https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png",
-  "datePublished": "2026-12-06T19:45:00.000Z",
-  "dateModified": "2026-12-07T00:58:54.209Z",
-  "author": [
-    {
-      "@type": "Person",
-      "name": "Xiang Li",
-      "url": "https://blog.li-xiang.xyz/zh"
-    }
-  ]
-}</script><link rel="shortcut icon" href="/zh/img/favicon.png"><link rel="canonical" href="https://blog.li-xiang.xyz/zh/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="stylesheet" href="/zh/css/index.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css"><script>
-    (() => {
-      
-    const saveToLocal = {
-      set: (key, value, ttl) => {
-        if (!ttl) return
-        const expiry = Date.now() + ttl * 86400000
-        localStorage.setItem(key, JSON.stringify({ value, expiry }))
-      },
-      get: key => {
-        const itemStr = localStorage.getItem(key)
-        if (!itemStr) return undefined
-        const { value, expiry } = JSON.parse(itemStr)
-        if (Date.now() > expiry) {
-          localStorage.removeItem(key)
-          return undefined
-        }
-        return value
-      }
-    }
-
-    window.btf = {
-      saveToLocal,
-      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
-        const script = document.createElement('script')
-        script.src = url
-        script.async = true
-        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
-        script.onload = script.onreadystatechange = () => {
-          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
-        }
-        script.onerror = reject
-        document.head.appendChild(script)
-      }),
-      getCSS: (url, id) => new Promise((resolve, reject) => {
-        const link = document.createElement('link')
-        link.rel = 'stylesheet'
-        link.href = url
-        if (id) link.id = id
-        link.onload = link.onreadystatechange = () => {
-          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
-        }
-        link.onerror = reject
-        document.head.appendChild(link)
-      }),
-      addGlobalFn: (key, fn, name = false, parent = window) => {
-        if (!true && key.startsWith('pjax')) return
-        const globalFn = parent.globalFn || {}
-        globalFn[key] = globalFn[key] || {}
-        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
-        parent.globalFn = globalFn
-      }
-    }
-  
-      
-      const activateDarkMode = () => {
-        document.documentElement.setAttribute('data-theme', 'dark')
-        if (document.querySelector('meta[name="theme-color"]') !== null) {
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
-        }
-      }
-      const activateLightMode = () => {
-        document.documentElement.setAttribute('data-theme', 'light')
-        if (document.querySelector('meta[name="theme-color"]') !== null) {
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
-        }
-      }
-
-      btf.activateDarkMode = activateDarkMode
-      btf.activateLightMode = activateLightMode
-
-      const theme = saveToLocal.get('theme')
-    
-          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
-        
-      
-      const asideStatus = saveToLocal.get('aside-status')
-      if (asideStatus !== undefined) {
-        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
-      }
-    
-      
-    const detectApple = () => {
-      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
-        document.documentElement.classList.add('apple')
-      }
-    }
-    detectApple()
-  
-    })()
-  </script><script>const GLOBAL_CONFIG = {
-  root: '/zh/',
-  algolia: undefined,
-  localSearch: undefined,
-  translate: undefined,
-  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
-  copy: {
-    success: '复制成功',
-    error: '复制失败',
-    noSupport: '浏览器不支持'
-  },
-  relativeDate: {
-    homepage: false,
-    post: false
-  },
-  runtime: '',
-  dateSuffix: {
-    just: '刚刚',
-    min: '分钟前',
-    hour: '小时前',
-    day: '天前',
-    month: '个月前'
-  },
-  copyright: undefined,
-  lightbox: 'null',
-  Snackbar: undefined,
-  infinitegrid: {
-    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid/dist/infinitegrid.min.js',
-    buttonText: '加载更多'
-  },
-  isPhotoFigcaption: false,
-  islazyloadPlugin: false,
-  isAnchor: false,
-  percent: {
-    toc: true,
-    rightside: true,
-  },
-  autoDarkmode: false
-}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
-  title: 'CS336 语言建模：Kernels 与 Triton（第 6 讲）',
-  isHighlightShrink: false,
-  isToc: true,
-  pageType: 'post'
-}</script><link rel="stylesheet" href="/css/site-widgets.css?v=align3"><meta name="generator" content="Hexo 7.3.0"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="https://pica.zhimg.com/80/v2-b6830c2136b7784c0aba649af7ec2867_1440w.jpeg" onerror="this.onerror=null;this.src='/zh/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/zh/archives/"><div class="headline">文章</div><div class="length-num">65</div></a><a href="/zh/tags/"><div class="headline">标签</div><div class="length-num">121</div></a><a href="/zh/categories/"><div class="headline">分类</div><div class="length-num">18</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/zh/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/zh/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/zh/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/zh/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-list"></i><span> 清单</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/zh/List/music/"><i class="fa-fw fas fa-music"></i><span> 音乐</span></a></li><li><a class="site-page child" href="/zh/List/gallery/"><i class="fa-fw fa fa-image"></i><span> 相册</span></a></li><li><a class="site-page child" href="/zh/List/movies/"><i class="fa-fw fas fa-video"></i><span> 视频</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/zh/books/"><i class="fa-fw fas fa-book"></i><span> 书籍</span></a></div><div class="menus_item"><a class="site-page" href="/zh/link/"><i class="fa-fw fas fa-link"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" href="/zh/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div><div class="menus_item"><a class="site-page" href="/zh/guestbook/"><i class="fa-fw fas fa-comment-dots"></i><span> 留言板</span></a></div><div class="menus_item"><a class="site-page" target="_blank" rel="noopener" href="https://li-xiang.xyz"><i class="fa-fw fas fa-globe"></i><span> 主站</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/zh/"><span class="site-name">Life is not a race, but a journey</span></a><a class="nav-page-title" href="/zh/"><span class="site-name">CS336 语言建模：Kernels 与 Triton（第 6 讲）</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/zh/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/zh/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/zh/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/zh/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-list"></i><span> 清单</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/zh/List/music/"><i class="fa-fw fas fa-music"></i><span> 音乐</span></a></li><li><a class="site-page child" href="/zh/List/gallery/"><i class="fa-fw fa fa-image"></i><span> 相册</span></a></li><li><a class="site-page child" href="/zh/List/movies/"><i class="fa-fw fas fa-video"></i><span> 视频</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/zh/books/"><i class="fa-fw fas fa-book"></i><span> 书籍</span></a></div><div class="menus_item"><a class="site-page" href="/zh/link/"><i class="fa-fw fas fa-link"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" href="/zh/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div><div class="menus_item"><a class="site-page" href="/zh/guestbook/"><i class="fa-fw fas fa-comment-dots"></i><span> 留言板</span></a></div><div class="menus_item"><a class="site-page" target="_blank" rel="noopener" href="https://li-xiang.xyz"><i class="fa-fw fas fa-globe"></i><span> 主站</span></a></div></div><!-- Language switch button styled like menu item--><div class="menus_items lang-switch"><div class="menus_item"><a class="site-page lang-toggle" href="/"><i class="fas fa-language fa-fw"></i><span> English</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">CS336 语言建模：Kernels 与 Triton（第 6 讲）</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-06T19:45:00.000Z" title="发表于 2026-12-06 14:45:00">2026-12-06</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-07T00:58:54.209Z" title="更新于 2026-12-06 19:58:54">2026-12-06</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/zh/categories/Stanford-CS336/">Stanford CS336</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">3.5k</span><span class="post-meta-separator">|</span><i class="far fa-clock fa-fw post-meta-icon"></i><span class="post-meta-label">阅读时长:</span><span>13分钟</span></span><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h1 id="cs336-lec6-kernels-triton">CS336-Lec6 Kernels, Triton</h1>
-<p>上一讲讲的是 GPU 为什么快、为什么慢，这一讲动手写
-kernel。听完之后我带走的一句话是：<strong>编程模型（grid、block、thread）保证程序正确，硬件细节（SM、warp、各级内存）决定程序多快</strong>。用
-Triton 写 kernel 的套路也只有一个：把数据从 HBM 读进来，在 block
-里把能做的事一次做完，再写回去。</p>
-<p>全文分四部分：从硬件角度回顾 GPU，benchmark 和 profile，GeLU
-的三种实现，最后用 Triton 写四个
-kernel。文中有几处「我卡住的地方」，是我看视频时真实问过的问题。</p>
+<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="canonical" href="https://blog.li-xiang.xyz/zh/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/"><link rel="alternate" type="application/rss+xml" title="Xiang Li" href="/zh/feed.xml"><meta name="referrer" content="no-referrer"><link rel="icon" href="/icon.svg"><link rel="alternate" hreflang="en" href="/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/"><title>CS336 语言建模：Kernels 与 Triton（第 6 讲） · Xiang Li</title><link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/theme.css"><script src="/math-config.js" defer></script><script src="/playlist.js" defer></script><script src="/listen.js" defer></script><script src="/reader.js" defer></script></head>
+<body data-id="0" data-api="https://api.li-xiang.xyz"><div id="progress"></div><div class="wrap">
+<header><a class="brand" href="/zh/"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"  fill="currentColor"><defs><mask id="eyes" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><g fill="white"><g transform="rotate(-9 32 32)"><path d="M5 36C6 27 14 12 26 8C37 4 47 7 50 19C52 27 59 28 60 36C61 42 54 46 46 47L50 52C54 58 48 61 43 58L33 48H25L19 56C14 62 7 60 10 53L14 46Q3 45 5 36Z"/><g fill="black"><ellipse cx="31" cy="27" rx="5.8" ry="8"/><ellipse cx="45" cy="26" rx="5" ry="7.3"/></g><ellipse cx="33" cy="27" rx="2.4" ry="4"/><ellipse cx="47" cy="26" rx="2.1" ry="3.7"/></g></g></mask></defs><path mask="url(#eyes)" d="M0 0H64V64H0Z"/></svg> Xiang Li</a><nav class="primary"><a href="/zh/">首页</a><a href="/zh/archives/">归档</a><a href="/zh/categories/">分类</a><a href="/zh/tags/">标签</a><details class="more"><summary>更多 ⌄</summary><div><a href="/zh/featured/">全部精选</a><a href="/zh/books/">书单</a><a href="/zh/List/music/">音乐</a><a href="/zh/guestbook/">留言板</a><a href="https://li-xiang.xyz/#about">关于 ↗</a><a href="https://li-xiang.xyz/">个人主页 ↗</a></div></details></nav>
+<div class="tools"><div id="audio-slot"></div><button class="ask" id="openAsk" aria-label="问博客"><span aria-hidden="true">✦</span> 问博客</button><button id="find" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><kbd>⌘ K</kbd></button><a href="/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/">EN</a><select id="mode" aria-label="切换主题"><option value="auto">◐ 自动</option><option value="light">☀ 浅色</option><option value="dark">☾ 深色</option></select></div></header>
+<main><div class="crumb"><a href="/zh/">首页</a> / <a href="/zh/courses/CS336/">CS336 · 从零开始构建语言模型</a></div><div class="read"><article data-writing="{&quot;title&quot;:&quot;CS336 语言建模：Kernels 与 Triton（第 6 讲）&quot;,&quot;date&quot;:&quot;2026-12-06&quot;,&quot;lang&quot;:&quot;zh&quot;,&quot;kind&quot;:&quot;lecture&quot;,&quot;topic&quot;:&quot;models&quot;,&quot;categories&quot;:[&quot;Stanford CS336&quot;],&quot;tags&quot;:[&quot;GPU 计算&quot;,&quot;CUDA&quot;,&quot;Triton&quot;],&quot;series&quot;:&quot;CS336&quot;,&quot;order&quot;:6,&quot;featured&quot;:true,&quot;featured_main&quot;:false,&quot;pinned&quot;:false,&quot;toc&quot;:true,&quot;toc_depth&quot;:2,&quot;typography&quot;:&quot;standard&quot;,&quot;numbered&quot;:&quot;auto&quot;,&quot;comments&quot;:true,&quot;technical&quot;:true}"><h1>Kernels 与 Triton<span class="lecture-no">（第 6 讲）</span></h1><div class="reader-bar"><div class="meta"><time>2026-12-06</time><span>24 min</span><span id="views"></span><a href="#comments">评论 ↓</a></div><details class="reader-settings"><summary>阅读设置 <span> Aa</span></summary><div class="reader-controls"><div role="group" aria-label="阅读布局"><button data-layout="standard">标准</button><button data-layout="wide">宽屏</button><button data-layout="focus">专注</button></div><div class="type-size"><button id="smaller" aria-label="减小字号">A−</button><button id="normal" aria-label="恢复字号">17</button><button id="larger" aria-label="增大字号">A+</button></div></div></details></div><div class="chapter-tools"><details class="only-mobile"><summary>本文目录</summary><div class="outline"></div></details><details class="only-mobile sequence"><summary>课程讲次</summary><a class="" href="/zh/2025/12/14/CS336/CS336-Lec1-Tokenization/">分词（第 1 讲）</a><a class="" href="/zh/2025/12/15/CS336/CS336-Lec2-PyTorch-Resource-accounting/">PyTorch 与资源核算（第 2 讲）</a><a class="" href="/zh/2025/12/16/CS336/CS336-Lec3-Architectures-Hyperparameters/">架构与超参数（第 3 讲）</a><a class="" href="/zh/2025/12/17/CS336/CS336-Lec4-Mixture-of-Experts/">混合专家模型（第 4 讲）</a><a class="" href="/zh/2026/11/16/CS336/CS336-Lec5-GPUs/">GPU（第 5 讲）</a><a class="active" href="/zh/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/">Kernels 与 Triton（第 6 讲）</a><a class="" href="/zh/2026/02/09/CS336/CS336-Assignment-1-Building-a-Transformer-Language-Model-from-Scratch/">从零构建 Transformer 语言模型（作业 1）</a></details></div><div class="article-body"><span id="cs336-lec6-kernels-triton"></span>
+<p>上一讲讲的是 GPU 为什么快、为什么慢，这一讲动手写 kernel。听完之后我带走的一句话是：<strong>编程模型（grid、block、thread）保证程序正确，硬件细节（SM、warp、各级内存）决定程序多快</strong>。用 Triton 写 kernel 的套路也只有一个：把数据从 HBM 读进来，在 block 里把能做的事一次做完，再写回去。</p>
+<p>全文分四部分：从硬件角度回顾 GPU，benchmark 和 profile，GeLU 的三种实现，最后用 Triton 写四个 kernel。文中有几处「我卡住的地方」，是我看视频时真实问过的问题。</p>
 <h2 id="gpu-回顾编程模型和硬件">GPU 回顾：编程模型和硬件</h2>
 <h3 id="五个概念分成软件和硬件两拨">五个概念，分成软件和硬件两拨</h3>
-<p>硬件上，一块 GPU 是一堆 <strong>SM</strong>（Streaming
-Multiprocessor）加上旁边的显存 <strong>HBM</strong>。每个 SM
-自带寄存器和一块 shared memory，离计算单元越近的内存越快，也越小。</p>
+<p>硬件上，一块 GPU 是一堆 <strong>SM</strong>（Streaming Multiprocessor）加上旁边的显存 <strong>HBM</strong>。每个 SM 自带寄存器和一块 shared memory，离计算单元越近的内存越快，也越小。</p>
 <figure>
-<img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/01-gpu-hardware.png"
-alt="GPU 的硬件结构：每个 SM 有自己的寄存器和 L1 + shared memory，所有 SM 共享 L2，HBM 在芯片外面。图源：CS336 Lecture 6" />
-<figcaption aria-hidden="true">GPU 的硬件结构：每个 SM 有自己的寄存器和
-L1 + shared memory，所有 SM 共享 L2，HBM 在芯片外面。图源：CS336 Lecture
-6</figcaption>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/01-gpu-hardware.png" alt="GPU 的硬件结构：每个 SM 有自己的寄存器和 L1 + shared memory，所有 SM 共享 L2，HBM 在芯片外面。图源：CS336 Lecture 6" loading="lazy">
+<figcaption>GPU 的硬件结构：每个 SM 有自己的寄存器和 L1 + shared memory，所有 SM 共享 L2，HBM 在芯片外面。图源：CS336 Lecture 6</figcaption>
 </figure>
-<p>编程模型是另一套词：一次 kernel 启动是一个
-<strong>grid</strong>，grid 里有很多 <strong>thread block</strong>（PTX
-文档里叫 CTA），block 里是 thread。</p>
+<p>编程模型是另一套词：一次 kernel 启动是一个 <strong>grid</strong>，grid 里有很多 <strong>thread block</strong>（PTX 文档里叫 CTA），block 里是 thread。</p>
 <figure>
-<img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/02-grid-thread-blocks.png"
-alt="编程模型：一个 grid 由很多 thread block（CTA）组成，每个 block 里是一组 thread。图源：NVIDIA PTX 文档，经 CS336 Lecture 6 引用" />
-<figcaption aria-hidden="true">编程模型：一个 grid 由很多 thread
-block（CTA）组成，每个 block 里是一组 thread。图源：NVIDIA PTX 文档，经
-CS336 Lecture 6 引用</figcaption>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/02-grid-thread-blocks.png" alt="编程模型：一个 grid 由很多 thread block（CTA）组成，每个 block 里是一组 thread。图源：NVIDIA PTX 文档，经 CS336 Lecture 6 引用" loading="lazy">
+<figcaption>编程模型：一个 grid 由很多 thread block（CTA）组成，每个 block 里是一组 thread。图源：NVIDIA PTX 文档，经 CS336 Lecture 6 引用</figcaption>
 </figure>
-<p>我是这样记的：grid、block、thread 是写程序时用的，SM 和 warp
-是硬件上的。</p>
+<p>我是这样记的：grid、block、thread 是写程序时用的，SM 和 warp 是硬件上的。</p>
 <table>
 <colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
+<col>
+<col>
+<col>
+<col>
 </colgroup>
 <thead>
 <tr>
@@ -250,19 +68,17 @@ CS336 Lecture 6 引用</figcaption>
 </table>
 <p>两拨概念是这样接上的：</p>
 <ul>
-<li>一个 block 整个落在一个 SM 上，不能跨 SM，因为它要用这个 SM 本地的
-shared memory。</li>
-<li>一个 SM 可以同时装多个 block，取决于寄存器、warp 座位、shared memory
-这三种资源哪个先用完。</li>
+<li>一个 block 整个落在一个 SM 上，不能跨 SM，因为它要用这个 SM 本地的 shared memory。</li>
+<li>一个 SM 可以同时装多个 block，取决于寄存器、warp 座位、shared memory 这三种资源哪个先用完。</li>
 <li>block 上了 SM 之后被切成 warp，SM 在驻留的 warp 之间切换。</li>
 <li>一个 grid 的 block 分发到所有 SM 上，这是并行的来源。</li>
 </ul>
 <p>数量关系：</p>
 <table>
 <colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
+<col>
+<col>
+<col>
 </colgroup>
 <thead>
 <tr>
@@ -300,121 +116,90 @@ shared memory。</li>
 </tbody>
 </table>
 <blockquote>
-<p><strong>我卡住的地方</strong>：一个 SM 上只有一个 block 吗？block
-会不会大到 SM 装不下？</p>
-<p>约束是单向的：一个 block 只能在一个 SM 上，一个 SM 可以装好几个
-block。装不下的情况也确实存在，单个 block 要的寄存器或 shared memory
-超过一个 SM 的容量时，kernel 直接启动失败。后面 matmul 必须做 tiling
-也是这个原因，整个矩阵放不进一个 SM 的 shared memory。</p>
+<p><strong>我卡住的地方</strong>：一个 SM 上只有一个 block 吗？block 会不会大到 SM 装不下？</p>
+<p>约束是单向的：一个 block 只能在一个 SM 上，一个 SM 可以装好几个 block。装不下的情况也确实存在，单个 block 要的寄存器或 shared memory 超过一个 SM 的容量时，kernel 直接启动失败。后面 matmul 必须做 tiling 也是这个原因，整个矩阵放不进一个 SM 的 shared memory。</p>
 </blockquote>
 <h3 id="warp-与-control-divergence">Warp 与 control divergence</h3>
-<p>warp 是 block 里每 32 个线程组成的一组，也是 SM 的调度单位：32
-个线程每个周期一起执行同一条指令，只是数据不同。</p>
+<p>warp 是 block 里每 32 个线程组成的一组，也是 SM 的调度单位：32 个线程每个周期一起执行同一条指令，只是数据不同。</p>
 <ul>
-<li><strong>control divergence</strong>：同一个 warp 里的线程走了
-if/else 的不同分支时，只能先执行 A（走 B 的线程空转），再执行 B（走 A
-的线程空转），耗时是两个分支之和。</li>
-<li>对策：kernel 里尽量用 mask、max 这类无分支的写法，比如 Triton 的
-<code>tl.load(mask=...)</code>。</li>
-<li>SM 同时驻留多个 warp，某个 warp 在等 HBM
-读写时就切到另一个。切换零成本，因为每个 warp
-一直独占自己的寄存器，不需要保存和恢复。</li>
+<li><strong>control divergence</strong>：同一个 warp 里的线程走了 if/else 的不同分支时，只能先执行 A（走 B 的线程空转），再执行 B（走 A 的线程空转），耗时是两个分支之和。</li>
+<li>对策：kernel 里尽量用 mask、max 这类无分支的写法，比如 Triton 的 <code>tl.load(mask=...)</code>。</li>
+<li>SM 同时驻留多个 warp，某个 warp 在等 HBM 读写时就切到另一个。切换零成本，因为每个 warp 一直独占自己的寄存器，不需要保存和恢复。</li>
 </ul>
 <h3 id="occupancy寄存器是稀缺资源">Occupancy：寄存器是稀缺资源</h3>
-<p>一个 SM 能装几个 block，取决于 warp 座位、寄存器、shared memory
-哪个先用完。实际驻留的 warp 数除以 64 就是
-<strong>occupancy</strong>。</p>
+<p>一个 SM 能装几个 block，取决于 warp 座位、寄存器、shared memory 哪个先用完。实际驻留的 warp 数除以 64 就是 <strong>occupancy</strong>。</p>
 <ul>
-<li>occupancy 低不一定慢：thread coarsening
-让每个线程处理多个元素，occupancy 降了，总吞吐可能更高。</li>
+<li>occupancy 低不一定慢：thread coarsening 让每个线程处理多个元素，occupancy 降了，总吞吐可能更高。</li>
 <li>单个 block 的需求超过一个 SM 的容量时，kernel 直接启动失败。</li>
 </ul>
-<p>课件里的例子：每个 block 128 线程、每线程 160 个寄存器，SM 只能装 3
-个 block，共 12 个 warp，occupancy 约 19%。</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># What we want to run</span></span><br><span class="line">num_threads_per_block = <span class="number">128</span></span><br><span class="line">num_registers_per_thread = <span class="number">160</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># What hardware offers</span></span><br><span class="line">max_registers = <span class="number">65536</span>  <span class="comment"># Registers allowed per SM</span></span><br><span class="line">max_warps = <span class="number">64</span>         <span class="comment"># Concurrent warps allowed per SM</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># What we can run at once</span></span><br><span class="line"><span class="keyword">assert</span> num_registers_per_thread &lt;= <span class="number">255</span></span><br><span class="line">num_registers_per_block = num_threads_per_block * num_registers_per_thread  <span class="comment"># 20480</span></span><br><span class="line">num_blocks = max_registers // num_registers_per_block  <span class="comment"># Limited by registers: 3</span></span><br><span class="line">num_warps = num_blocks * num_threads_per_block / <span class="number">32</span>    <span class="comment"># 12</span></span><br><span class="line">occupancy = num_warps / max_warps                      <span class="comment"># 0.1875</span></span><br></pre></td></tr></table></figure>
+<p>课件里的例子：每个 block 128 线程、每线程 160 个寄存器，SM 只能装 3 个 block，共 12 个 warp，occupancy 约 19%。</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1"></a><span class="co"># What we want to run</span></span>
+<span id="cb1-2"><a href="#cb1-2"></a>num_threads_per_block <span class="op">=</span> <span class="dv">128</span></span>
+<span id="cb1-3"><a href="#cb1-3"></a>num_registers_per_thread <span class="op">=</span> <span class="dv">160</span></span>
+<span id="cb1-4"><a href="#cb1-4"></a></span>
+<span id="cb1-5"><a href="#cb1-5"></a><span class="co"># What hardware offers</span></span>
+<span id="cb1-6"><a href="#cb1-6"></a>max_registers <span class="op">=</span> <span class="dv">65536</span>  <span class="co"># Registers allowed per SM</span></span>
+<span id="cb1-7"><a href="#cb1-7"></a>max_warps <span class="op">=</span> <span class="dv">64</span>         <span class="co"># Concurrent warps allowed per SM</span></span>
+<span id="cb1-8"><a href="#cb1-8"></a></span>
+<span id="cb1-9"><a href="#cb1-9"></a><span class="co"># What we can run at once</span></span>
+<span id="cb1-10"><a href="#cb1-10"></a><span class="cf">assert</span> num_registers_per_thread <span class="op">&lt;=</span> <span class="dv">255</span></span>
+<span id="cb1-11"><a href="#cb1-11"></a>num_registers_per_block <span class="op">=</span> num_threads_per_block <span class="op">*</span> num_registers_per_thread  <span class="co"># 20480</span></span>
+<span id="cb1-12"><a href="#cb1-12"></a>num_blocks <span class="op">=</span> max_registers <span class="op">//</span> num_registers_per_block  <span class="co"># Limited by registers: 3</span></span>
+<span id="cb1-13"><a href="#cb1-13"></a>num_warps <span class="op">=</span> num_blocks <span class="op">*</span> num_threads_per_block <span class="op">/</span> <span class="dv">32</span>    <span class="co"># 12</span></span>
+<span id="cb1-14"><a href="#cb1-14"></a>occupancy <span class="op">=</span> num_warps <span class="op">/</span> max_warps                      <span class="co"># 0.1875</span></span></code></pre></div>
 <h3 id="bank-conflict-和-swizzling">Bank conflict 和 swizzling</h3>
-<p>shared memory 分成 32 个 bank，同一周期一个 bank
-只能服务一个线程，多个线程撞到同一个 bank
-就要排队。最坏的情况是矩阵每行正好占满 32 个 bank，32
-个线程去读同一列，全部落在同一个 bank 上。</p>
-<p>matmul 既要按行读 A 又要按列读 B，普通摆法必有一边冲突。解法是
-<strong>swizzling</strong>：把元素 (r, c) 存到第 r 行的第
-<code>c XOR r</code> 个位置，让每行、每列落到的 bank 都不重复。</p>
+<p>shared memory 分成 32 个 bank，同一周期一个 bank 只能服务一个线程，多个线程撞到同一个 bank 就要排队。最坏的情况是矩阵每行正好占满 32 个 bank，32 个线程去读同一列，全部落在同一个 bank 上。</p>
+<p>matmul 既要按行读 A 又要按列读 B，普通摆法必有一边冲突。解法是 <strong>swizzling</strong>：把元素 (r, c) 存到第 r 行的第 <code>c XOR r</code> 个位置，让每行、每列落到的 bank 都不重复。</p>
 <figure>
-<img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/03-swizzling.png"
-alt="(a) 普通摆法下读一列，所有线程撞在同一个 bank 上；(b) swizzling 之后同一列的元素散到不同的 bank。为了画得下只画了 8 个 bank，实际是 32 个。自绘" />
-<figcaption aria-hidden="true">(a) 普通摆法下读一列，所有线程撞在同一个
-bank 上；(b) swizzling 之后同一列的元素散到不同的 bank。为了画得下只画了
-8 个 bank，实际是 32 个。自绘</figcaption>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/03-swizzling.png" alt="(a) 普通摆法下读一列，所有线程撞在同一个 bank 上；(b) swizzling 之后同一列的元素散到不同的 bank。为了画得下只画了 8 个 bank，实际是 32 个。自绘" loading="lazy">
+<figcaption>(a) 普通摆法下读一列，所有线程撞在同一个 bank 上；(b) swizzling 之后同一列的元素散到不同的 bank。为了画得下只画了 8 个 bank，实际是 32 个。自绘</figcaption>
 </figure>
 <h3 id="memory-coalescing">Memory coalescing</h3>
-<p>HBM 访问按 128 字节为单位进行。我们希望一个 warp 的 32
-个线程同时访问的地址是连续的（32 × 4 字节正好 128
-字节），这样能合并成一笔事务，取回的数据全部用上。</p>
-<h3 id="block-occupancy-与-wave-quantization">Block occupancy 与 wave
-quantization</h3>
-<p>grid 里的 block 通常远多于 GPU
-一次能容纳的数量，只能一批一批地调度，每一批叫一个
-<strong>wave</strong>。</p>
-<p>如果 block 数不是每个 wave 容量的整数倍，最后一个 wave 就有 SM
-闲着。比如 B200 有 148 个 SM，启动 160 个 block：第一波 148
-个，第二波只有 12 个，工作量多了 8%，耗时却近乎翻倍。</p>
+<p>HBM 访问按 128 字节为单位进行。我们希望一个 warp 的 32 个线程同时访问的地址是连续的（32 × 4 字节正好 128 字节），这样能合并成一笔事务，取回的数据全部用上。</p>
+<h3 id="block-occupancy-与-wave-quantization">Block occupancy 与 wave quantization</h3>
+<p>grid 里的 block 通常远多于 GPU 一次能容纳的数量，只能一批一批地调度，每一批叫一个 <strong>wave</strong>。</p>
+<p>如果 block 数不是每个 wave 容量的整数倍，最后一个 wave 就有 SM 闲着。比如 B200 有 148 个 SM，启动 160 个 block：第一波 148 个，第二波只有 12 个，工作量多了 8%，耗时却近乎翻倍。</p>
 <figure>
-<img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/04-wave-quantization.png"
-alt="block 按 wave 调度，最后一个 wave（tail）没装满，一部分 SM 闲着。图源：NVIDIA 技术博客，经 CS336 Lecture 6 引用" />
-<figcaption aria-hidden="true">block 按 wave 调度，最后一个
-wave（tail）没装满，一部分 SM 闲着。图源：NVIDIA 技术博客，经 CS336
-Lecture 6 引用</figcaption>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/04-wave-quantization.png" alt="block 按 wave 调度，最后一个 wave（tail）没装满，一部分 SM 闲着。图源：NVIDIA 技术博客，经 CS336 Lecture 6 引用" loading="lazy">
+<figcaption>block 按 wave 调度，最后一个 wave（tail）没装满，一部分 SM 闲着。图源：NVIDIA 技术博客，经 CS336 Lecture 6 引用</figcaption>
 </figure>
-<p>解法是让 block 数凑成整数波。wave
-轮数很多时，最后一轮不满的影响可以忽略。148 和 160 这个例子是按一个 SM
-装一个 block 简化过的，实际上一个 SM 可以装多个 block。</p>
+<p>解法是让 block 数凑成整数波。wave 轮数很多时，最后一轮不满的影响可以忽略。148 和 160 这个例子是按一个 SM 装一个 block 简化过的，实际上一个 SM 可以装多个 block。</p>
 <blockquote>
-<p><strong>小结</strong>：编程模型是 grid（HBM）、block（shared
-memory）、thread（寄存器）三层，它保证正确。warp、occupancy、bank
-conflict、coalescing 这些硬件细节决定性能。</p>
+<p><strong>小结</strong>：编程模型是 grid（HBM）、block（shared memory）、thread（寄存器）三层，它保证正确。warp、occupancy、bank conflict、coalescing 这些硬件细节决定性能。</p>
 </blockquote>
 <h2 id="benchmarking-与-profiling">Benchmarking 与 Profiling</h2>
-<p>课上给的做法很朴素：先 benchmark 和 profile，改代码，再 benchmark 和
-profile。</p>
+<p>课上给的做法很朴素：先 benchmark 和 profile，改代码，再 benchmark 和 profile。</p>
 <h3 id="benchmarking">Benchmarking</h3>
 <ul>
-<li>benchmark 量的是端到端的 wall-clock
-时间，适合比较不同实现、看耗时怎么随规模变化，但看不出时间花在哪。</li>
+<li>benchmark 量的是端到端的 wall-clock 时间，适合比较不同实现、看耗时怎么随规模变化，但看不出时间花在哪。</li>
 <li>先 warmup，因为首次调用包含编译。</li>
-<li><code>torch.cuda.synchronize()</code>：GPU
-是异步执行的，等它跑完再停表。</li>
+<li><code>torch.cuda.synchronize()</code>：GPU 是异步执行的，等它跑完再停表。</li>
 <li>多跑几次取平均，用 CUDA event 计时。</li>
-<li>matmul 的结果：维度小的时候耗时基本不变，变大之后约按 <span
-class="math inline">\(N^3\)</span> 增长。</li>
+<li>matmul 的结果：维度小的时候耗时基本不变，变大之后约按 <span class="math inline">\(N^3\)</span> 增长。</li>
 </ul>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">start_event = torch.cuda.Event(enable_timing=<span class="literal">True</span>)</span><br><span class="line">end_event = torch.cuda.Event(enable_timing=<span class="literal">True</span>)</span><br><span class="line">start_event.record()</span><br><span class="line">run()</span><br><span class="line">end_event.record()</span><br><span class="line">torch.cuda.synchronize()  <span class="comment"># 等 GPU 真的跑完</span></span><br><span class="line">times.append(start_event.elapsed_time(end_event))</span><br></pre></td></tr></table></figure>
+<div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1"></a>start_event <span class="op">=</span> torch.cuda.Event(enable_timing<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb2-2"><a href="#cb2-2"></a>end_event <span class="op">=</span> torch.cuda.Event(enable_timing<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb2-3"><a href="#cb2-3"></a>start_event.record()</span>
+<span id="cb2-4"><a href="#cb2-4"></a>run()</span>
+<span id="cb2-5"><a href="#cb2-5"></a>end_event.record()</span>
+<span id="cb2-6"><a href="#cb2-6"></a>torch.cuda.synchronize()  <span class="co"># 等 GPU 真的跑完</span></span>
+<span id="cb2-7"><a href="#cb2-7"></a>times.append(start_event.elapsed_time(end_event))</span></code></pre></div>
 <h3 id="profiling">Profiling</h3>
 <ul>
 <li>profile 看的是时间花在哪，以及实际调用了哪些 CUDA kernel。</li>
-<li>工具是 PyTorch 自带的 profiler，作业里会用 nsight
-看更细的信息。</li>
-<li>同一个操作在不同维度下会调不同的 kernel，比如 matmul 在 dim=128 和
-dim=2048 时就不一样。</li>
-<li>kernel
-的名字本身带信息。<code>cutlass3x_sm100_simt_sgemm_f32_..._64x64x16_...</code>
-里，cutlass 是 NVIDIA 的线性代数库，sm100 对应 Blackwell
-架构（B200），f32 是 float32，64x64x16 是 tile 的形状。</li>
+<li>工具是 PyTorch 自带的 profiler，作业里会用 nsight 看更细的信息。</li>
+<li>同一个操作在不同维度下会调不同的 kernel，比如 matmul 在 dim=128 和 dim=2048 时就不一样。</li>
+<li>kernel 的名字本身带信息。<code>cutlass3x_sm100_simt_sgemm_f32_..._64x64x16_...</code> 里，cutlass 是 NVIDIA 的线性代数库，sm100 对应 Blackwell 架构（B200），f32 是 float32，64x64x16 是 tile 的形状。</li>
 </ul>
-<h2 id="gelu-的三种实现为什么要-fusion">GeLU 的三种实现：为什么要
-fusion</h2>
-<p>GeLU 是 <span class="math inline">\(x \cdot
-\Phi(x)\)</span>，逐元素计算，<span class="math inline">\(\Phi\)</span>
-是标准正态分布的累积分布函数。课件用 tanh 近似：</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="number">0.5</span> * x * (<span class="number">1</span> + torch.tanh(<span class="number">0.79788456</span> * (x + <span class="number">0.044715</span> * x * x * x)))</span><br></pre></td></tr></table></figure>
+<h2 id="gelu-的三种实现为什么要-fusion">GeLU 的三种实现：为什么要 fusion</h2>
+<p>GeLU 是 <span class="math inline">\(x \cdot \Phi(x)\)</span>，逐元素计算，<span class="math inline">\(\Phi\)</span> 是标准正态分布的累积分布函数。课件用 tanh 近似：</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1"></a><span class="fl">0.5</span> <span class="op">*</span> x <span class="op">*</span> (<span class="dv">1</span> <span class="op">+</span> torch.tanh(<span class="fl">0.79788456</span> <span class="op">*</span> (x <span class="op">+</span> <span class="fl">0.044715</span> <span class="op">*</span> x <span class="op">*</span> x <span class="op">*</span> x)))</span></code></pre></div>
 <table>
 <colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
+<col>
+<col>
+<col>
+<col>
 </colgroup>
 <thead>
 <tr>
@@ -445,74 +230,56 @@ fusion</h2>
 </tr>
 </tbody>
 </table>
-<p>三种实现的计算量是一样的，<strong>省下来的是 HBM
-读写</strong>，这就是 kernel fusion。<code>torch.compile</code>
-做的事情是抓出计算图，把逐元素操作融合起来，生成一个 Triton
-kernel，所以首次调用时才编译。</p>
+<p>三种实现的计算量是一样的，<strong>省下来的是 HBM 读写</strong>，这就是 kernel fusion。<code>torch.compile</code> 做的事情是抓出计算图，把逐元素操作融合起来，生成一个 Triton kernel，所以首次调用时才编译。</p>
 <h2 id="用-triton-写-kernel">用 Triton 写 kernel</h2>
-<p>CUDA 要写每个 thread 做什么，Triton 写的是每个 block
-做什么，代码里的变量都是向量。套路固定：算地址，<code>tl.load</code>，计算，<code>tl.store</code>。Triton
-最后编译成 PTX，也就是 GPU 的汇编。完整代码在 <a
-target="_blank" rel="noopener" href="https://github.com/stanford-cs336/lectures">stanford-cs336/lectures</a>
-的 <code>lecture_06.py</code>，下面只贴不好懂的片段。</p>
-<p>四个例子一个比一个复杂：GeLU 是逐元素的，softmax 是一行放进一个
-block，row sum 是一行放不下，matmul 需要 tiling。</p>
+<p>CUDA 要写每个 thread 做什么，Triton 写的是每个 block 做什么，代码里的变量都是向量。套路固定：算地址，<code>tl.load</code>，计算，<code>tl.store</code>。Triton 最后编译成 PTX，也就是 GPU 的汇编。完整代码在 <a href="https://github.com/stanford-cs336/lectures">stanford-cs336/lectures</a> 的 <code>lecture_06.py</code>，下面只贴不好懂的片段。</p>
+<p>四个例子一个比一个复杂：GeLU 是逐元素的，softmax 是一行放进一个 block，row sum 是一行放不下，matmul 需要 tiling。</p>
 <h3 id="gelu逐元素">GeLU：逐元素</h3>
-<p>每 <code>BLOCK_SIZE</code> 个元素一个 block，变量都是长度
-<code>BLOCK_SIZE</code> 的向量。</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">pid = tl.program_id(axis=<span class="number">0</span>)                  <span class="comment"># 我是第几个 block</span></span><br><span class="line">offsets = pid * BLOCK_SIZE + tl.arange(<span class="number">0</span>, BLOCK_SIZE)   <span class="comment"># 我负责的下标（数组）</span></span><br><span class="line">mask = offsets &lt; num_elements                <span class="comment"># 最后一个 block 可能越界</span></span><br><span class="line">x = tl.load(x_ptr + offsets, mask=mask)      <span class="comment"># 越界位置不读</span></span><br></pre></td></tr></table></figure>
+<p>每 <code>BLOCK_SIZE</code> 个元素一个 block，变量都是长度 <code>BLOCK_SIZE</code> 的向量。</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1"></a>pid <span class="op">=</span> tl.program_id(axis<span class="op">=</span><span class="dv">0</span>)                  <span class="co"># 我是第几个 block</span></span>
+<span id="cb4-2"><a href="#cb4-2"></a>offsets <span class="op">=</span> pid <span class="op">*</span> BLOCK_SIZE <span class="op">+</span> tl.arange(<span class="dv">0</span>, BLOCK_SIZE)   <span class="co"># 我负责的下标（数组）</span></span>
+<span id="cb4-3"><a href="#cb4-3"></a>mask <span class="op">=</span> offsets <span class="op">&lt;</span> num_elements                <span class="co"># 最后一个 block 可能越界</span></span>
+<span id="cb4-4"><a href="#cb4-4"></a>x <span class="op">=</span> tl.load(x_ptr <span class="op">+</span> offsets, mask<span class="op">=</span>mask)      <span class="co"># 越界位置不读</span></span></code></pre></div>
 <ul>
 <li>用 mask 不用 if，避免 warp 内出现分支。</li>
 <li>Triton 没有 <code>tl.tanh</code>，用 exp 拼出来。</li>
-<li>从生成的 PTX 里能看到一个线程处理 8 个元素，这就是 thread
-coarsening。</li>
+<li>从生成的 PTX 里能看到一个线程处理 8 个元素，这就是 thread coarsening。</li>
 </ul>
 <h3 id="softmax一行放进一个-block">Softmax：一行放进一个 block</h3>
-<p>一行一个
-block：<code>num_blocks = M</code>，<code>BLOCK_SIZE = next_power_of_2(N)</code>。这个例子大致照着
-<a
-target="_blank" rel="noopener" href="https://triton-lang.org/main/getting-started/tutorials/02-fused-softmax.html">Triton
-fused softmax 教程</a> 写。</p>
+<p>一行一个 block：<code>num_blocks = M</code>，<code>BLOCK_SIZE = next_power_of_2(N)</code>。这个例子大致照着 <a href="https://triton-lang.org/main/getting-started/tutorials/02-fused-softmax.html">Triton fused softmax 教程</a> 写。</p>
 <figure>
-<img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/05-triton-softmax.png"
-alt="每个 block 负责一行：读入这一行，减去最大值，取指数并求和，归一化后写回。图源：CS336 Lecture 6" />
-<figcaption aria-hidden="true">每个 block
-负责一行：读入这一行，减去最大值，取指数并求和，归一化后写回。图源：CS336
-Lecture 6</figcaption>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/05-triton-softmax.png" alt="每个 block 负责一行：读入这一行，减去最大值，取指数并求和，归一化后写回。图源：CS336 Lecture 6" loading="lazy">
+<figcaption>每个 block 负责一行：读入这一行，减去最大值，取指数并求和，归一化后写回。图源：CS336 Lecture 6</figcaption>
 </figure>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">x_start_ptr = x_ptr + row_idx * x_row_stride      <span class="comment"># 这一行的起点</span></span><br><span class="line">x_row = tl.load(x_start_ptr + col_offsets,</span><br><span class="line">                mask=col_offsets &lt; num_cols, other=<span class="built_in">float</span>(<span class="string">&quot;-inf&quot;</span>))</span><br></pre></td></tr></table></figure>
+<div class="sourceCode" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1"></a>x_start_ptr <span class="op">=</span> x_ptr <span class="op">+</span> row_idx <span class="op">*</span> x_row_stride      <span class="co"># 这一行的起点</span></span>
+<span id="cb5-2"><a href="#cb5-2"></a>x_row <span class="op">=</span> tl.load(x_start_ptr <span class="op">+</span> col_offsets,</span>
+<span id="cb5-3"><a href="#cb5-3"></a>                mask<span class="op">=</span>col_offsets <span class="op">&lt;</span> num_cols, other<span class="op">=</span><span class="bu">float</span>(<span class="st">"-inf"</span>))</span></code></pre></div>
 <ul>
-<li>stride 是下标加 1 时内存跳几格，(row, col) 的位置等于 row ×
-stride(0) + col × stride(1)。</li>
+<li>stride 是下标加 1 时内存跳几格，(row, col) 的位置等于 row × stride(0) + col × stride(1)。</li>
 <li>传 stride 不传 N，是因为转置、切片之后行间隔不一定是 N。</li>
 <li>多出的列被 mask 掉并填 -inf，不影响 max 和 sum。</li>
-<li>HBM 读写：naive 实现要 5MN + M 次读、3MN + 2M 次写，融合后是 MN
-次读、MN 次写。</li>
+<li>HBM 读写：naive 实现要 5MN + M 次读、3MN + 2M 次写，融合后是 MN 次读、MN 次写。</li>
 </ul>
 <h3 id="row-sum一行放不下">Row sum：一行放不下</h3>
-<p>行比 block 长的时候（比如 4096
-列、<code>BLOCK_SIZE = 1024</code>），在 block 内循环读
-tile，每个线程维护自己的累加器，最后再归约成一个数。</p>
+<p>行比 block 长的时候（比如 4096 列、<code>BLOCK_SIZE = 1024</code>），在 block 内循环读 tile，每个线程维护自己的累加器，最后再归约成一个数。</p>
 <figure>
-<img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/06-triton-row-sum.png"
-alt="一行被切成几个 tile，block 里的线程逐个 tile 累加到自己的寄存器里，最后做一次归约。图源：CS336 Lecture 6" />
-<figcaption aria-hidden="true">一行被切成几个 tile，block 里的线程逐个
-tile 累加到自己的寄存器里，最后做一次归约。图源：CS336 Lecture
-6</figcaption>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/06-triton-row-sum.png" alt="一行被切成几个 tile，block 里的线程逐个 tile 累加到自己的寄存器里，最后做一次归约。图源：CS336 Lecture 6" loading="lazy">
+<figcaption>一行被切成几个 tile，block 里的线程逐个 tile 累加到自己的寄存器里，最后做一次归约。图源：CS336 Lecture 6</figcaption>
 </figure>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">acc = tl.zeros([BLOCK_SIZE], dtype=tl.float32)</span><br><span class="line"><span class="keyword">for</span> start <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">0</span>, N, BLOCK_SIZE):            <span class="comment"># 逐个 tile</span></span><br><span class="line">    cols = start + tl.arange(<span class="number">0</span>, BLOCK_SIZE)</span><br><span class="line">    acc += tl.load(x_ptr + row * N + cols, mask=cols &lt; N, other=<span class="number">0.0</span>)</span><br><span class="line">result = tl.<span class="built_in">sum</span>(acc, axis=<span class="number">0</span>)                     <span class="comment"># 最后归约</span></span><br></pre></td></tr></table></figure>
+<div class="sourceCode" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1"></a>acc <span class="op">=</span> tl.zeros([BLOCK_SIZE], dtype<span class="op">=</span>tl.float32)</span>
+<span id="cb6-2"><a href="#cb6-2"></a><span class="cf">for</span> start <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">0</span>, N, BLOCK_SIZE):            <span class="co"># 逐个 tile</span></span>
+<span id="cb6-3"><a href="#cb6-3"></a>    cols <span class="op">=</span> start <span class="op">+</span> tl.arange(<span class="dv">0</span>, BLOCK_SIZE)</span>
+<span id="cb6-4"><a href="#cb6-4"></a>    acc <span class="op">+=</span> tl.load(x_ptr <span class="op">+</span> row <span class="op">*</span> N <span class="op">+</span> cols, mask<span class="op">=</span>cols <span class="op">&lt;</span> N, other<span class="op">=</span><span class="fl">0.0</span>)</span>
+<span id="cb6-5"><a href="#cb6-5"></a>result <span class="op">=</span> tl.<span class="bu">sum</span>(acc, axis<span class="op">=</span><span class="dv">0</span>)                     <span class="co"># 最后归约</span></span></code></pre></div>
 <p>行之间、tile 之内是并行的，tile 之间是串行的。</p>
 <h3 id="matmul-relutiling">Matmul + ReLU：tiling</h3>
-<p>三种做法，按 <span class="math inline">\(N \times N\)</span>
-方阵计：</p>
+<p>三种做法，按 <span class="math inline">\(N \times N\)</span> 方阵计：</p>
 <table>
 <colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
+<col>
+<col>
+<col>
+<col>
 </colgroup>
 <thead>
 <tr>
@@ -538,268 +305,65 @@ tile 累加到自己的寄存器里，最后做一次归约。图源：CS336 Lec
 <tr>
 <td>tiling：每次读一小块</td>
 <td>约 <span class="math inline">\(2N^3/T\)</span></td>
-<td><span class="math inline">\(O(T)\)</span>，<span
-class="math inline">\(T\)</span> 是 tile 边长</td>
+<td><span class="math inline">\(O(T)\)</span>，<span class="math inline">\(T\)</span> 是 tile 边长</td>
 <td>实际采用的折中</td>
 </tr>
 </tbody>
 </table>
 <ul>
-<li>arithmetic intensity 是计算量除以 HBM
-访问量，越高越不卡内存带宽。</li>
-<li>tiling 的读次数：A、B 的每个元素被 <span
-class="math inline">\(N/T\)</span> 个输出 tile 各读一遍，<span
-class="math inline">\(2N^2 \times N/T = 2N^3/T\)</span>。</li>
-<li><span class="math inline">\(O(T)\)</span> 的来历：每轮读 <span
-class="math inline">\(2T^2\)</span> 个数，做 <span
-class="math inline">\(T^3\)</span> 次乘加，<span
-class="math inline">\(T^3 \div 2T^2 = T/2\)</span>。</li>
-<li><span class="math inline">\(T = 1\)</span> 退化成朴素做法，<span
-class="math inline">\(T = N\)</span> 就是理想做法。</li>
+<li>arithmetic intensity 是计算量除以 HBM 访问量，越高越不卡内存带宽。</li>
+<li>tiling 的读次数：A、B 的每个元素被 <span class="math inline">\(N/T\)</span> 个输出 tile 各读一遍，<span class="math inline">\(2N^2 \times N/T = 2N^3/T\)</span>。</li>
+<li><span class="math inline">\(O(T)\)</span> 的来历：每轮读 <span class="math inline">\(2T^2\)</span> 个数，做 <span class="math inline">\(T^3\)</span> 次乘加，<span class="math inline">\(T^3 \div 2T^2 = T/2\)</span>。</li>
+<li><span class="math inline">\(T = 1\)</span> 退化成朴素做法，<span class="math inline">\(T = N\)</span> 就是理想做法。</li>
 </ul>
 <figure>
-<img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/07-matmul-tiling.png"
-alt="固定 C 的一个输出 tile，沿着 A 的一行 tile 和 B 的一列 tile 走，每次把一对小块读进来相乘并累加。图源：CS336 Lecture 6" />
-<figcaption aria-hidden="true">固定 C 的一个输出 tile，沿着 A 的一行
-tile 和 B 的一列 tile 走，每次把一对小块读进来相乘并累加。图源：CS336
-Lecture 6</figcaption>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/07-matmul-tiling.png" alt="固定 C 的一个输出 tile，沿着 A 的一行 tile 和 B 的一列 tile 走，每次把一对小块读进来相乘并累加。图源：CS336 Lecture 6" loading="lazy">
+<figcaption>固定 C 的一个输出 tile，沿着 A 的一行 tile 和 B 的一列 tile 走，每次把一对小块读进来相乘并累加。图源：CS336 Lecture 6</figcaption>
 </figure>
-<p>实现上，一个 block 管 C 的一个 tile，沿 K 方向循环读小块的 A 和 B，用
-<code>tl.dot</code> 累加，最后写回。相当于二维版的 row sum。</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 一小块 A 的地址矩阵 [BLOCK_M, BLOCK_K]，靠 broadcast 得到</span></span><br><span class="line">a_ptrs = a_ptr + indices_m[:, <span class="literal">None</span>] * stride_am + indices_k[<span class="literal">None</span>, :] * stride_ak</span><br><span class="line"></span><br><span class="line"><span class="keyword">for</span> k <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">0</span>, K, BLOCK_K):</span><br><span class="line">    acc += tl.dot(tl.load(a_ptrs, ...), tl.load(b_ptrs, ...))</span><br><span class="line">    a_ptrs += BLOCK_K * stride_ak   <span class="comment"># A 的 tile 向右移</span></span><br><span class="line">    b_ptrs += BLOCK_K * stride_bk   <span class="comment"># B 的 tile 向下移</span></span><br><span class="line">acc = tl.maximum(acc, <span class="number">0.0</span>)          <span class="comment"># ReLU 融合进同一个 kernel</span></span><br></pre></td></tr></table></figure>
+<p>实现上，一个 block 管 C 的一个 tile，沿 K 方向循环读小块的 A 和 B，用 <code>tl.dot</code> 累加，最后写回。相当于二维版的 row sum。</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1"></a><span class="co"># 一小块 A 的地址矩阵 [BLOCK_M, BLOCK_K]，靠 broadcast 得到</span></span>
+<span id="cb7-2"><a href="#cb7-2"></a>a_ptrs <span class="op">=</span> a_ptr <span class="op">+</span> indices_m[:, <span class="va">None</span>] <span class="op">*</span> stride_am <span class="op">+</span> indices_k[<span class="va">None</span>, :] <span class="op">*</span> stride_ak</span>
+<span id="cb7-3"><a href="#cb7-3"></a></span>
+<span id="cb7-4"><a href="#cb7-4"></a><span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">0</span>, K, BLOCK_K):</span>
+<span id="cb7-5"><a href="#cb7-5"></a>    acc <span class="op">+=</span> tl.dot(tl.load(a_ptrs, ...), tl.load(b_ptrs, ...))</span>
+<span id="cb7-6"><a href="#cb7-6"></a>    a_ptrs <span class="op">+=</span> BLOCK_K <span class="op">*</span> stride_ak   <span class="co"># A 的 tile 向右移</span></span>
+<span id="cb7-7"><a href="#cb7-7"></a>    b_ptrs <span class="op">+=</span> BLOCK_K <span class="op">*</span> stride_bk   <span class="co"># B 的 tile 向下移</span></span>
+<span id="cb7-8"><a href="#cb7-8"></a>acc <span class="op">=</span> tl.maximum(acc, <span class="fl">0.0</span>)          <span class="co"># ReLU 融合进同一个 kernel</span></span></code></pre></div>
 <ul>
 <li><code>indices_k</code> 从 0 开始，在循环里平移。</li>
 <li>ReLU 在写回之前做，也是 fusion。</li>
 </ul>
 <blockquote>
-<p><strong>我卡住的地方</strong>：<code>a_ptrs</code> 是一个 tile
-的地址吗？<code>[:, None]</code> 和 <code>[None, :]</code>
-这两项为什么能相加？</p>
-<p>是这个 tile 里每个元素的地址，靠 broadcast
-得到。<code>v[:, None]</code> 把向量变成一列，<code>v[None, :]</code>
-变成一行，一列加一行会自动扩成矩阵。下图的例子里，行下标 [2, 3] 乘上行
-stride 8 得到一列 [16, 24]，列下标 [0, 1, 2] 是一行，相加就是 2 × 3
-的偏移矩阵。</p>
+<p><strong>我卡住的地方</strong>：<code>a_ptrs</code> 是一个 tile 的地址吗？<code>[:, None]</code> 和 <code>[None, :]</code> 这两项为什么能相加？</p>
+<p>是这个 tile 里每个元素的地址，靠 broadcast 得到。<code>v[:, None]</code> 把向量变成一列，<code>v[None, :]</code> 变成一行，一列加一行会自动扩成矩阵。下图的例子里，行下标 [2, 3] 乘上行 stride 8 得到一列 [16, 24]，列下标 [0, 1, 2] 是一行，相加就是 2 × 3 的偏移矩阵。</p>
 </blockquote>
 <figure>
-<img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/08-pointer-broadcast.png"
-alt="一列（行偏移）加一行（列偏移），broadcast 成整个 tile 的地址偏移矩阵。自绘" />
-<figcaption aria-hidden="true">一列（行偏移）加一行（列偏移），broadcast
-成整个 tile 的地址偏移矩阵。自绘</figcaption>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec06/08-pointer-broadcast.png" alt="一列（行偏移）加一行（列偏移），broadcast 成整个 tile 的地址偏移矩阵。自绘" loading="lazy">
+<figcaption>一列（行偏移）加一行（列偏移），broadcast 成整个 tile 的地址偏移矩阵。自绘</figcaption>
 </figure>
 <h2 id="总结">总结</h2>
-<p>整讲听下来，我觉得这个 topic 就是怎么用 Triton 把 GPU
-的性能榨干。先从 GPU
-的架构讲起，你得知道它是怎么工作的，然后针对自己任务的 workload
-做更有针对性的优化，最后在 benchmark 和 profile 下拿到更好的表现。</p>
+<p>整讲听下来，我觉得这个 topic 就是怎么用 Triton 把 GPU 的性能榨干。先从 GPU 的架构讲起，你得知道它是怎么工作的，然后针对自己任务的 workload 做更有针对性的优化，最后在 benchmark 和 profile 下拿到更好的表现。</p>
 <h2 id="要点回顾">要点回顾</h2>
 <ol type="1">
-<li>写程序用 grid、block、thread 三层，对应 HBM、shared
-memory、寄存器。SM 和 warp 是硬件上的概念。</li>
-<li>固定 32 个线程的是 warp。一个 block 只在一个 SM 上，一个 SM
-可以装多个 block。</li>
-<li>硬件细节决定性能：control divergence、occupancy、bank
-conflict、memory coalescing、wave quantization。</li>
-<li>改代码前后都要 benchmark 和 profile。计时前记得 warmup 和
-<code>torch.cuda.synchronize()</code>。</li>
-<li>naive GeLU 慢在每个操作都往返一次 HBM。fusion
-之后只读一次、写一次，<code>torch.compile</code> 能自动做到。</li>
+<li>写程序用 grid、block、thread 三层，对应 HBM、shared memory、寄存器。SM 和 warp 是硬件上的概念。</li>
+<li>固定 32 个线程的是 warp。一个 block 只在一个 SM 上，一个 SM 可以装多个 block。</li>
+<li>硬件细节决定性能：control divergence、occupancy、bank conflict、memory coalescing、wave quantization。</li>
+<li>改代码前后都要 benchmark 和 profile。计时前记得 warmup 和 <code>torch.cuda.synchronize()</code>。</li>
+<li>naive GeLU 慢在每个操作都往返一次 HBM。fusion 之后只读一次、写一次，<code>torch.compile</code> 能自动做到。</li>
 <li>Triton 按 block 思考：读进来，一次做完，写回去。</li>
-<li>一行放不下就在 block 内循环读 tile 并累加。matmul 的 tiling 把
-arithmetic intensity 从 <span class="math inline">\(O(1)\)</span> 提到
-<span class="math inline">\(O(T)\)</span>。</li>
+<li>一行放不下就在 block 内循环读 tile 并累加。matmul 的 tiling 把 arithmetic intensity 从 <span class="math inline">\(O(1)\)</span> 提到 <span class="math inline">\(O(T)\)</span>。</li>
 </ol>
 <h2 id="和作业的关系">和作业的关系</h2>
-<p>Assignment 2（Systems）里会用到这一讲的全部内容：benchmark 和 profile
-自己的模型，用 nsight 看更细的 profile，最后用 Triton 写 FlashAttention
-的 kernel。那个 kernel 就是这一讲的 softmax、row sum 和 matmul
-三个例子叠在一起。</p>
+<p>Assignment 2（Systems）里会用到这一讲的全部内容：benchmark 和 profile 自己的模型，用 nsight 看更细的 profile，最后用 Triton 写 FlashAttention 的 kernel。那个 kernel 就是这一讲的 softmax、row sum 和 matmul 三个例子叠在一起。</p>
 <h2 id="参考">参考</h2>
 <ul>
-<li><a target="_blank" rel="noopener" href="https://cs336.stanford.edu/">CS336 Spring 2026 Lecture
-6</a>，代码在 <a
-target="_blank" rel="noopener" href="https://github.com/stanford-cs336/lectures">stanford-cs336/lectures</a>
-的 <code>lecture_06.py</code></li>
-<li><a
-target="_blank" rel="noopener" href="https://triton-lang.org/main/getting-started/tutorials/02-fused-softmax.html">Triton
-fused softmax 教程</a></li>
-<li><a
-target="_blank" rel="noopener" href="https://docs.nvidia.com/cuda/parallel-thread-execution/">NVIDIA
-PTX 文档</a>（grid 和 CTA 的图出自这里）</li>
-<li><a
-target="_blank" rel="noopener" href="https://pytorch.org/tutorials/recipes/recipes/benchmark.html">PyTorch
-benchmark</a> 和 <a
-target="_blank" rel="noopener" href="https://pytorch.org/tutorials/recipes/recipes/profiler_recipe.html">profiler</a>
-的教程</li>
+<li><a href="https://cs336.stanford.edu/">CS336 Spring 2026 Lecture 6</a>，代码在 <a href="https://github.com/stanford-cs336/lectures">stanford-cs336/lectures</a> 的 <code>lecture_06.py</code></li>
+<li><a href="https://triton-lang.org/main/getting-started/tutorials/02-fused-softmax.html">Triton fused softmax 教程</a></li>
+<li><a href="https://docs.nvidia.com/cuda/parallel-thread-execution/">NVIDIA PTX 文档</a>（grid 和 CTA 的图出自这里）</li>
+<li><a href="https://pytorch.org/tutorials/recipes/recipes/benchmark.html">PyTorch benchmark</a> 和 <a href="https://pytorch.org/tutorials/recipes/recipes/profiler_recipe.html">profiler</a> 的教程</li>
 </ul>
-</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://blog.li-xiang.xyz/zh">Xiang Li</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://blog.li-xiang.xyz/zh/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/">https://blog.li-xiang.xyz/zh/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://blog.li-xiang.xyz/zh" target="_blank">Life is not a race, but a journey</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/zh/tags/Study-Notes/">Study Notes</a><a class="post-meta__tags" href="/zh/tags/AI/">AI</a><a class="post-meta__tags" href="/zh/tags/LLM/">LLM</a><a class="post-meta__tags" href="/zh/tags/CS336/">CS336</a><a class="post-meta__tags" href="/zh/tags/Stanford/">Stanford</a><a class="post-meta__tags" href="/zh/tags/GPU/">GPU</a><a class="post-meta__tags" href="/zh/tags/CUDA/">CUDA</a><a class="post-meta__tags" href="/zh/tags/Triton/">Triton</a></div><div class="post-share"><div class="social-share" data-image="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related full-width" href="/zh/2026/11/17/Deep-Learning/Diffusion-RL-From-Dual-Tower-To-FlowGRPO/" title="扩散模型怎么做强化学习：从 Cosmos3 的双塔讲到一轮 FlowGRPO"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/posts/Diffusion-RL-From-Dual-Tower-To-FlowGRPO/01-three-architectures.png" onerror="onerror=null;src='/zh/img/404.jpg'" alt="cover of next post"><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">扩散模型怎么做强化学习：从 Cosmos3 的双塔讲到一轮 FlowGRPO</div></div><div class="info-2"><div class="info-item-1">本文记录我在给 UniRL 加 Cosmos3-Nano 的 RL 训练时弄明白的两件事：双塔模型里文字是怎么被读到的，以及扩散模型怎样通过在几步去噪里加噪声来做强化学习。</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/zh/2026/11/16/CS336/CS336-Lec5-GPUs/" title="CS336 语言建模：GPU（第 5 讲）"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-11-15</div><div class="info-item-2">CS336 语言建模：GPU（第 5 讲）</div></div><div class="info-2"><div class="info-item-1">本文总结了CS336课程第五讲的内容：GPU 的执行模型和内存层级，为什么大多数 ML 负载卡在内存带宽上，以及低精度、fusion、recomputation、coalescing、tiling 这几个让 GPU 跑快的技巧，最后用它们拆解 FlashAttention 和 online softmax。</div></div></div></a><a class="pagination-related" href="/zh/2026/02/09/CS336/CS336-Assignment-1-Building-a-Transformer-Language-Model-from-Scratch/" title="CS336 语言建模：从零构建 Transformer 语言模型（作业 1）"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-02-08</div><div class="info-item-2">CS336 语言建模：从零构建 Transformer 语言模型（作业 1）</div></div><div class="info-2"><div class="info-item-1">从头开始实现完整的Transformer语言模型管道的全面反思——包括带并行预标记的BPE分词器、仅解码的Transformer（使用RMSNorm/RoPE/SwiGLU）、AdamW优化器和自回归文本生成。使用TinyStories和OpenWebText进行训练，并进行了学习率扫描、批量大小研究和架构消融的广泛实验。</div></div></div></a><a class="pagination-related" href="/zh/2025/12/14/CS336/CS336-Lec1-Tokenization/" title="CS336 语言建模：分词（第 1 讲）"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2025-12-14</div><div class="info-item-2">CS336 语言建模：分词（第 1 讲）</div></div><div class="info-2"><div class="info-item-1">Lec1主要介绍了Tokenization的基本概念和几种常见的Tokenizer方法，包括Character Tokenizer、Byte Tokenizer、Word Tokenizer和BPE Tokenizer，分析了它们的优缺点及适用场景。</div></div></div></a><a class="pagination-related" href="/zh/2025/12/15/CS336/CS336-Lec2-PyTorch-Resource-accounting/" title="CS336 语言建模：PyTorch 与资源核算（第 2 讲）"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2025-12-14</div><div class="info-item-2">CS336 语言建模：PyTorch 与资源核算（第 2 讲）</div></div><div class="info-2"><div class="info-item-1">本节主要围绕模型训练背后的“算力黑盒”展开，从微观的浮点数格式讲起，深入到FLOPs的计算公式，剖析了现代硬件的特性，最后给出从数学原理到PyTorch代码实现的完整优化指南”</div></div></div></a><a class="pagination-related" href="/zh/2025/12/16/CS336/CS336-Lec3-Architectures-Hyperparameters/" title="CS336 语言建模：架构与超参数（第 3 讲）"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2025-12-16</div><div class="info-item-2">CS336 语言建模：架构与超参数（第 3 讲）</div></div><div class="info-2"><div class="info-item-1">本文总结了CS336课程第三讲的内容，重点介绍了Transformer架构的演变及其超参数选择，包括归一化方法、激活函数、位置编码等方面的最新进展。</div></div></div></a><a class="pagination-related" href="/zh/2025/12/17/CS336/CS336-Lec4-Mixture-of-Experts/" title="CS336 语言建模：混合专家模型（第 4 讲）"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2025-12-17</div><div class="info-item-2">CS336 语言建模：混合专家模型（第 4 讲）</div></div><div class="info-2"><div class="info-item-1">本文总结了CS336课程第四讲的内容，重点介绍了Mixture of Experts模型的原理、实现方法及其在Transformer架构中的应用，包括专家选择机制、路由策略和训练技巧等方面的最新进展。</div></div></div></a></div></div><hr class="custom-hr"/><div id="post-comment"><div class="comment-head"><div class="comment-headline"><i class="fas fa-comments fa-fw"></i><span> 评论</span></div></div><div class="comment-wrap"><div><div id="gitalk-container"></div></div></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="https://pica.zhimg.com/80/v2-b6830c2136b7784c0aba649af7ec2867_1440w.jpeg" onerror="this.onerror=null;this.src='/zh/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Xiang Li</div><div class="author-info-description">Xiang Li 的中文博客</div><div class="site-data"><a href="/zh/archives/"><div class="headline">文章</div><div class="length-num">65</div></a><a href="/zh/tags/"><div class="headline">标签</div><div class="length-num">121</div></a><a href="/zh/categories/"><div class="headline">分类</div><div class="length-num">18</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/XLOverflow"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">写下来，直到想明白。</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#cs336-lec6-kernels-triton"><span class="toc-number">1.</span> <span class="toc-text">CS336-Lec6 Kernels, Triton</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#gpu-%E5%9B%9E%E9%A1%BE%E7%BC%96%E7%A8%8B%E6%A8%A1%E5%9E%8B%E5%92%8C%E7%A1%AC%E4%BB%B6"><span class="toc-number">1.1.</span> <span class="toc-text">GPU 回顾：编程模型和硬件</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%94%E4%B8%AA%E6%A6%82%E5%BF%B5%E5%88%86%E6%88%90%E8%BD%AF%E4%BB%B6%E5%92%8C%E7%A1%AC%E4%BB%B6%E4%B8%A4%E6%8B%A8"><span class="toc-number">1.1.1.</span> <span class="toc-text">五个概念，分成软件和硬件两拨</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#warp-%E4%B8%8E-control-divergence"><span class="toc-number">1.1.2.</span> <span class="toc-text">Warp 与 control divergence</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#occupancy%E5%AF%84%E5%AD%98%E5%99%A8%E6%98%AF%E7%A8%80%E7%BC%BA%E8%B5%84%E6%BA%90"><span class="toc-number">1.1.3.</span> <span class="toc-text">Occupancy：寄存器是稀缺资源</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#bank-conflict-%E5%92%8C-swizzling"><span class="toc-number">1.1.4.</span> <span class="toc-text">Bank conflict 和 swizzling</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#memory-coalescing"><span class="toc-number">1.1.5.</span> <span class="toc-text">Memory coalescing</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#block-occupancy-%E4%B8%8E-wave-quantization"><span class="toc-number">1.1.6.</span> <span class="toc-text">Block occupancy 与 wave
-quantization</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#benchmarking-%E4%B8%8E-profiling"><span class="toc-number">1.2.</span> <span class="toc-text">Benchmarking 与 Profiling</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#benchmarking"><span class="toc-number">1.2.1.</span> <span class="toc-text">Benchmarking</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#profiling"><span class="toc-number">1.2.2.</span> <span class="toc-text">Profiling</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#gelu-%E7%9A%84%E4%B8%89%E7%A7%8D%E5%AE%9E%E7%8E%B0%E4%B8%BA%E4%BB%80%E4%B9%88%E8%A6%81-fusion"><span class="toc-number">1.3.</span> <span class="toc-text">GeLU 的三种实现：为什么要
-fusion</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%94%A8-triton-%E5%86%99-kernel"><span class="toc-number">1.4.</span> <span class="toc-text">用 Triton 写 kernel</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#gelu%E9%80%90%E5%85%83%E7%B4%A0"><span class="toc-number">1.4.1.</span> <span class="toc-text">GeLU：逐元素</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#softmax%E4%B8%80%E8%A1%8C%E6%94%BE%E8%BF%9B%E4%B8%80%E4%B8%AA-block"><span class="toc-number">1.4.2.</span> <span class="toc-text">Softmax：一行放进一个 block</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#row-sum%E4%B8%80%E8%A1%8C%E6%94%BE%E4%B8%8D%E4%B8%8B"><span class="toc-number">1.4.3.</span> <span class="toc-text">Row sum：一行放不下</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#matmul-relutiling"><span class="toc-number">1.4.4.</span> <span class="toc-text">Matmul + ReLU：tiling</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%80%BB%E7%BB%93"><span class="toc-number">1.5.</span> <span class="toc-text">总结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A6%81%E7%82%B9%E5%9B%9E%E9%A1%BE"><span class="toc-number">1.6.</span> <span class="toc-text">要点回顾</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%92%8C%E4%BD%9C%E4%B8%9A%E7%9A%84%E5%85%B3%E7%B3%BB"><span class="toc-number">1.7.</span> <span class="toc-text">和作业的关系</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%82%E8%80%83"><span class="toc-number">1.8.</span> <span class="toc-text">参考</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item"><a class="thumbnail" href="/zh/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/" title="CS336 语言建模：Kernels 与 Triton（第 6 讲）"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" onerror="this.onerror=null;this.src='/zh/img/404.jpg'" alt="CS336 语言建模：Kernels 与 Triton（第 6 讲）"/></a><div class="content"><a class="title" href="/zh/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/" title="CS336 语言建模：Kernels 与 Triton（第 6 讲）">CS336 语言建模：Kernels 与 Triton（第 6 讲）</a><time datetime="2026-12-06T19:45:00.000Z" title="发表于 2026-12-06 14:45:00">2026-12-06</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/zh/2026/11/17/Deep-Learning/Diffusion-RL-From-Dual-Tower-To-FlowGRPO/" title="扩散模型怎么做强化学习：从 Cosmos3 的双塔讲到一轮 FlowGRPO"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/posts/Diffusion-RL-From-Dual-Tower-To-FlowGRPO/01-three-architectures.png" onerror="this.onerror=null;this.src='/zh/img/404.jpg'" alt="扩散模型怎么做强化学习：从 Cosmos3 的双塔讲到一轮 FlowGRPO"/></a><div class="content"><a class="title" href="/zh/2026/11/17/Deep-Learning/Diffusion-RL-From-Dual-Tower-To-FlowGRPO/" title="扩散模型怎么做强化学习：从 Cosmos3 的双塔讲到一轮 FlowGRPO">扩散模型怎么做强化学习：从 Cosmos3 的双塔讲到一轮 FlowGRPO</a><time datetime="2026-11-17T01:30:00.000Z" title="发表于 2026-11-16 20:30:00">2026-11-16</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/zh/2026/11/16/CS336/CS336-Lec5-GPUs/" title="CS336 语言建模：GPU（第 5 讲）"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" onerror="this.onerror=null;this.src='/zh/img/404.jpg'" alt="CS336 语言建模：GPU（第 5 讲）"/></a><div class="content"><a class="title" href="/zh/2026/11/16/CS336/CS336-Lec5-GPUs/" title="CS336 语言建模：GPU（第 5 讲）">CS336 语言建模：GPU（第 5 讲）</a><time datetime="2026-11-16T03:10:00.000Z" title="发表于 2026-11-15 22:10:00">2026-11-15</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/zh/2026/04/07/11711-Advanced-NLP/11711-Advanced-NLP-Parallelism-Scaling/" title="11-711 高级自然语言处理：并行与扩展"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20260126152238836.png" onerror="this.onerror=null;this.src='/zh/img/404.jpg'" alt="11-711 高级自然语言处理：并行与扩展"/></a><div class="content"><a class="title" href="/zh/2026/04/07/11711-Advanced-NLP/11711-Advanced-NLP-Parallelism-Scaling/" title="11-711 高级自然语言处理：并行与扩展">11-711 高级自然语言处理：并行与扩展</a><time datetime="2026-04-07T03:00:00.000Z" title="发表于 2026-04-06 23:00:00">2026-04-06</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/zh/2026/04/07/11711-Advanced-NLP/11711-Advanced-NLP-Quantization/" title="11-711 高级自然语言处理：量化"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20260126152238836.png" onerror="this.onerror=null;this.src='/zh/img/404.jpg'" alt="11-711 高级自然语言处理：量化"/></a><div class="content"><a class="title" href="/zh/2026/04/07/11711-Advanced-NLP/11711-Advanced-NLP-Quantization/" title="11-711 高级自然语言处理：量化">11-711 高级自然语言处理：量化</a><time datetime="2026-04-07T02:00:00.000Z" title="发表于 2026-04-06 22:00:00">2026-04-06</time></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By Xiang Li</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.4.3</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><a id="to_comment" href="#post-comment" title="前往评论"><i class="fas fa-comments"></i></a><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/zh/js/utils.js"></script><script src="/zh/js/main.js"></script><div class="js-pjax"><script>(() => {
-  const loadMathjax = () => {
-    if (!window.MathJax) {
-      window.MathJax = {
-        tex: {
-          inlineMath: [['$', '$'], ['\\(', '\\)']],
-          tags: 'none',
-        },
-        chtml: {
-          scale: 1.1
-        },
-        options: {
-          enableMenu: true,
-          renderActions: {
-            findScript: [10, doc => {
-              for (const node of document.querySelectorAll('script[type^="math/tex"]')) {
-                const display = !!node.type.match(/; *mode=display/)
-                const math = new doc.options.MathItem(node.textContent, doc.inputJax[0], display)
-                const text = document.createTextNode('')
-                node.parentNode.replaceChild(text, node)
-                math.start = {node: text, delim: '', n: 0}
-                math.end = {node: text, delim: '', n: 0}
-                doc.math.push(math)
-              }
-            }, '']
-          }
-        }
-      }
+</div><div class="tags"><a href="/zh/tags/GPU/">GPU 计算</a><a href="/zh/tags/CUDA/">CUDA</a><a href="/zh/tags/Triton/">Triton</a></div><div class="line reaction"><button id="like">♡ 点赞</button><button id="share">复制链接 ↗</button></div><div class="next"><a href="/zh/2026/11/16/CS336/CS336-Lec5-GPUs/"><small>← 上一篇</small>GPU（第 5 讲）</a><a href="/zh/2026/02/09/CS336/CS336-Assignment-1-Building-a-Transformer-Language-Model-from-Scratch/"><small>下一篇 →</small>从零构建 Transformer 语言模型（作业 1）</a></div><section id="comments"><div class="line"><h2>评论</h2></div><div id="gitalk-container" data-key="eefe883cbe7e1ab6d54327c2e38b8a7e" data-client="fb37ffde539166b338d8" data-issue=""></div></section></article><nav class="toc"><details class="toc-root" open><summary>本文目录</summary><div class="outline"></div></details><details open><summary>CS336 · 从零开始构建语言模型</summary><a class="" href="/zh/2025/12/14/CS336/CS336-Lec1-Tokenization/">分词（第 1 讲）</a><a class="" href="/zh/2025/12/15/CS336/CS336-Lec2-PyTorch-Resource-accounting/">PyTorch 与资源核算（第 2 讲）</a><a class="" href="/zh/2025/12/16/CS336/CS336-Lec3-Architectures-Hyperparameters/">架构与超参数（第 3 讲）</a><a class="" href="/zh/2025/12/17/CS336/CS336-Lec4-Mixture-of-Experts/">混合专家模型（第 4 讲）</a><a class="" href="/zh/2026/11/16/CS336/CS336-Lec5-GPUs/">GPU（第 5 讲）</a><a class="active" href="/zh/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/">Kernels 与 Triton（第 6 讲）</a><a class="" href="/zh/2026/02/09/CS336/CS336-Assignment-1-Building-a-Transformer-Language-Model-from-Scratch/">从零构建 Transformer 语言模型（作业 1）</a></details></nav></div></main><footer><section><a href="/zh/featured/">全部精选</a><a href="/zh/books/">书单</a><a href="/zh/List/music/">音乐</a><a href="/zh/guestbook/">留言板</a><a href="https://li-xiang.xyz/#about">关于 ↗</a></section><section class="last"><button id="up" hidden>↑ 回到顶部</button><span>Still learning. Still building.</span><span id="totals"></span><a href="/zh/feed.xml">RSS</a></section></footer></div>
 
-      const script = document.createElement('script')
-      script.src = 'https://cdn.jsdelivr.net/npm/mathjax/es5/tex-mml-chtml.min.js'
-      script.id = 'MathJax-script'
-      script.async = true
-      document.head.appendChild(script)
-    } else {
-      MathJax.startup.document.state(0)
-      MathJax.texReset()
-      MathJax.typesetPromise()
-    }
-  }
-
-  btf.addGlobalFn('encrypt', loadMathjax, 'mathjax')
-  window.pjax ? loadMathjax() : window.addEventListener('load', loadMathjax)
-})()</script><script>(() => {
-  const isShuoshuo = GLOBAL_CONFIG_SITE.pageType === 'shuoshuo'
-  const option = null
-
-  const commentCount = n => {
-    const isCommentCount = document.querySelector('#post-meta .gitalk-comment-count')
-    if (isCommentCount) {
-      isCommentCount.textContent= n
-    }
-  }
-
-  const initGitalk = (el, path) => {
-    if (isShuoshuo) {
-      window.shuoshuoComment.destroyGitalk = () => {
-        if (el.children.length) {
-          el.innerHTML = ''
-          el.classList.add('no-comment')
-        }
-      }
-    }
-
-    const gitalk = new Gitalk({
-      clientID: 'fb37ffde539166b338d8',
-      clientSecret: '00c01014243d312219aa68b6a2e22f7f19f4c8ef',
-      repo: 'blog-comments',
-      owner: 'XLOverflow',
-      admin: ['XLOverflow'],
-      updateCountCallback: commentCount,
-      ...option,
-      id: isShuoshuo ? path : (option && option.id) || 'e084cfc5401d267fcd65923737e46210'
-    })
-
-    gitalk.render('gitalk-container')
-  }
-
-  const loadGitalk = async(el, path) => {
-    if (typeof Gitalk === 'function') initGitalk(el, path)
-    else {
-      await btf.getCSS('https://cdn.jsdelivr.net/npm/gitalk/dist/gitalk.min.css')
-      await btf.getScript('https://cdn.jsdelivr.net/npm/gitalk/dist/gitalk.min.js')
-      initGitalk(el, path)
-    }
-  }
-
-  if (isShuoshuo) {
-    'Gitalk' === 'Gitalk'
-      ? window.shuoshuoComment = { loadComment: loadGitalk }
-      : window.loadOtherComment = loadGitalk
-    return
-  }
-
-  if ('Gitalk' === 'Gitalk' || !true) {
-    if (true) btf.loadComment(document.getElementById('gitalk-container'), loadGitalk)
-    else loadGitalk()
-  } else {
-    window.loadOtherComment = loadGitalk
-  }
-})()</script></div><script defer src="/music/playlist.js"></script><script defer src="/js/site-widgets.js?v=align3"></script><script id="canvas_nest" defer="defer" color="0,0,255" opacity="0.7" zIndex="-1" count="99" mobile="false" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/dist/canvas-nest.min.js"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aplayer/dist/APlayer.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/aplayer/dist/APlayer.min.js"></script><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/metingjs/dist/Meting.min.js"></script><script>(() => {
-  const destroyAplayer = () => {
-    if (window.aplayers) {
-      for (let i = 0; i < window.aplayers.length; i++) {
-        if (!window.aplayers[i].options.fixed) {
-          window.aplayers[i].destroy()
-        }
-      }
-    }
-  }
-
-  const runMetingJS = () => {
-    typeof loadMeting === 'function' && document.getElementsByClassName('aplayer').length && loadMeting()
-  }
-
-  btf.addGlobalFn('pjaxSend', destroyAplayer, 'destroyAplayer')
-  btf.addGlobalFn('pjaxComplete', loadMeting, 'runMetingJS')
-})()</script><script src="https://cdn.jsdelivr.net/npm/pjax/pjax.min.js"></script><script>(() => {
-  const pjaxSelectors = ["head > title","#config-diff","#body-wrap","#rightside-config-hide","#rightside-config-show",".js-pjax"]
-
-  window.pjax = new Pjax({
-    elements: 'a:not([target="_blank"])',
-    selectors: pjaxSelectors,
-    cacheBust: false,
-    analytics: false,
-    scrollRestoration: false
-  })
-
-  const triggerPjaxFn = (val) => {
-    if (!val) return
-    Object.values(val).forEach(fn => fn())
-  }
-
-  document.addEventListener('pjax:send', () => {
-    // removeEventListener
-    btf.removeGlobalFnEvent('pjaxSendOnce')
-    btf.removeGlobalFnEvent('themeChange')
-
-    // reset readmode
-    const $bodyClassList = document.body.classList
-    if ($bodyClassList.contains('read-mode')) $bodyClassList.remove('read-mode')
-
-    triggerPjaxFn(window.globalFn.pjaxSend)
-  })
-
-  document.addEventListener('pjax:complete', () => {
-    btf.removeGlobalFnEvent('pjaxCompleteOnce')
-    document.querySelectorAll('script[data-pjax]').forEach(item => {
-      const newScript = document.createElement('script')
-      const content = item.text || item.textContent || item.innerHTML || ""
-      Array.from(item.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value))
-      newScript.appendChild(document.createTextNode(content))
-      item.parentNode.replaceChild(newScript, item)
-    })
-
-    triggerPjaxFn(window.globalFn.pjaxComplete)
-  })
-
-  document.addEventListener('pjax:error', e => {
-    if (e.request.status === 404) {
-      const usePjax = true
-      false
-        ? (usePjax ? pjax.loadUrl('/zh/404.html') : window.location.href = '/zh/404.html')
-        : window.location.href = e.request.responseURL
-    }
-  })
-})()</script><script async data-pjax src="data:text/javascript,"></script></div></body></html>
+<dialog id="search"><div class="line"><input id="q" type="search" placeholder="搜索中英文正文、专题和标签"><button data-close>Esc</button></div><div id="results"></div></dialog>
+<dialog id="ask"><div class="line"><strong>问博客</strong><button data-close>✕</button></div><p class="hint">基于已发表文章回答，问题和相关文章片段会发送给模型服务。</p><div class="examples"><button>TinyKV 如何用 Raft 复制日志？</button><button>Triton 如何实现 softmax？</button></div><div id="answers" aria-live="polite"></div><form id="askForm"><input name="question" required minlength="3" maxlength="500" placeholder="输入你的问题"><button class="solid">提问</button></form></dialog>
+<dialog id="zoom"><button data-close>✕</button><img alt=""></dialog></body></html>

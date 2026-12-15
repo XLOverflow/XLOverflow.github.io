@@ -1,526 +1,143 @@
-<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Git Remote Connection | Life is not a race, but a journey</title><meta name="author" content="Xiang Li"><meta name="copyright" content="Xiang Li"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="Establishing connection between git and github, uploading files">
-<meta property="og:type" content="article">
-<meta property="og:title" content="Git Remote Connection">
-<meta property="og:url" content="https://blog.li-xiang.xyz/zh/2022/07/17/Tools/Git%20Remote%20Connection/index.html">
-<meta property="og:site_name" content="Life is not a race, but a journey">
-<meta property="og:description" content="Establishing connection between git and github, uploading files">
-<meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="https://raw.githubusercontent.com/XLOverflow/blog-image/main/david-kaloczi-012FTEA0ZQ0-unsplash.jpg">
-<meta property="article:published_time" content="2022-07-17T20:54:39.000Z">
-<meta property="article:modified_time" content="2026-12-07T00:58:54.211Z">
-<meta property="article:author" content="Xiang Li">
-<meta property="article:tag" content="Study Notes">
-<meta property="article:tag" content="git">
-<meta property="article:tag" content="CS Tools">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:image" content="https://raw.githubusercontent.com/XLOverflow/blog-image/main/david-kaloczi-012FTEA0ZQ0-unsplash.jpg"><script type="application/ld+json">{
-  "@context": "https://schema.org",
-  "@type": "BlogPosting",
-  "headline": "Git Remote Connection",
-  "url": "https://blog.li-xiang.xyz/zh/2022/07/17/Tools/Git%20Remote%20Connection/",
-  "image": "https://raw.githubusercontent.com/XLOverflow/blog-image/main/david-kaloczi-012FTEA0ZQ0-unsplash.jpg",
-  "datePublished": "2022-07-17T20:54:39.000Z",
-  "dateModified": "2026-12-07T00:58:54.211Z",
-  "author": [
-    {
-      "@type": "Person",
-      "name": "Xiang Li",
-      "url": "https://blog.li-xiang.xyz/zh"
-    }
-  ]
-}</script><link rel="shortcut icon" href="/zh/img/favicon.png"><link rel="canonical" href="https://blog.li-xiang.xyz/zh/2022/07/17/Tools/Git%20Remote%20Connection/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="stylesheet" href="/zh/css/index.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css"><script>
-    (() => {
-      
-    const saveToLocal = {
-      set: (key, value, ttl) => {
-        if (!ttl) return
-        const expiry = Date.now() + ttl * 86400000
-        localStorage.setItem(key, JSON.stringify({ value, expiry }))
-      },
-      get: key => {
-        const itemStr = localStorage.getItem(key)
-        if (!itemStr) return undefined
-        const { value, expiry } = JSON.parse(itemStr)
-        if (Date.now() > expiry) {
-          localStorage.removeItem(key)
-          return undefined
-        }
-        return value
-      }
-    }
-
-    window.btf = {
-      saveToLocal,
-      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
-        const script = document.createElement('script')
-        script.src = url
-        script.async = true
-        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
-        script.onload = script.onreadystatechange = () => {
-          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
-        }
-        script.onerror = reject
-        document.head.appendChild(script)
-      }),
-      getCSS: (url, id) => new Promise((resolve, reject) => {
-        const link = document.createElement('link')
-        link.rel = 'stylesheet'
-        link.href = url
-        if (id) link.id = id
-        link.onload = link.onreadystatechange = () => {
-          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
-        }
-        link.onerror = reject
-        document.head.appendChild(link)
-      }),
-      addGlobalFn: (key, fn, name = false, parent = window) => {
-        if (!true && key.startsWith('pjax')) return
-        const globalFn = parent.globalFn || {}
-        globalFn[key] = globalFn[key] || {}
-        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
-        parent.globalFn = globalFn
-      }
-    }
-  
-      
-      const activateDarkMode = () => {
-        document.documentElement.setAttribute('data-theme', 'dark')
-        if (document.querySelector('meta[name="theme-color"]') !== null) {
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
-        }
-      }
-      const activateLightMode = () => {
-        document.documentElement.setAttribute('data-theme', 'light')
-        if (document.querySelector('meta[name="theme-color"]') !== null) {
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
-        }
-      }
-
-      btf.activateDarkMode = activateDarkMode
-      btf.activateLightMode = activateLightMode
-
-      const theme = saveToLocal.get('theme')
-    
-          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
-        
-      
-      const asideStatus = saveToLocal.get('aside-status')
-      if (asideStatus !== undefined) {
-        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
-      }
-    
-      
-    const detectApple = () => {
-      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
-        document.documentElement.classList.add('apple')
-      }
-    }
-    detectApple()
-  
-    })()
-  </script><script>const GLOBAL_CONFIG = {
-  root: '/zh/',
-  algolia: undefined,
-  localSearch: undefined,
-  translate: undefined,
-  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
-  copy: {
-    success: '复制成功',
-    error: '复制失败',
-    noSupport: '浏览器不支持'
-  },
-  relativeDate: {
-    homepage: false,
-    post: false
-  },
-  runtime: '',
-  dateSuffix: {
-    just: '刚刚',
-    min: '分钟前',
-    hour: '小时前',
-    day: '天前',
-    month: '个月前'
-  },
-  copyright: undefined,
-  lightbox: 'null',
-  Snackbar: undefined,
-  infinitegrid: {
-    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid/dist/infinitegrid.min.js',
-    buttonText: '加载更多'
-  },
-  isPhotoFigcaption: false,
-  islazyloadPlugin: false,
-  isAnchor: false,
-  percent: {
-    toc: true,
-    rightside: true,
-  },
-  autoDarkmode: false
-}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
-  title: 'Git Remote Connection',
-  isHighlightShrink: false,
-  isToc: true,
-  pageType: 'post'
-}</script><link rel="stylesheet" href="/css/site-widgets.css?v=align3"><meta name="generator" content="Hexo 7.3.0"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="https://pica.zhimg.com/80/v2-b6830c2136b7784c0aba649af7ec2867_1440w.jpeg" onerror="this.onerror=null;this.src='/zh/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/zh/archives/"><div class="headline">文章</div><div class="length-num">65</div></a><a href="/zh/tags/"><div class="headline">标签</div><div class="length-num">121</div></a><a href="/zh/categories/"><div class="headline">分类</div><div class="length-num">18</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/zh/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/zh/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/zh/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/zh/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-list"></i><span> 清单</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/zh/List/music/"><i class="fa-fw fas fa-music"></i><span> 音乐</span></a></li><li><a class="site-page child" href="/zh/List/gallery/"><i class="fa-fw fa fa-image"></i><span> 相册</span></a></li><li><a class="site-page child" href="/zh/List/movies/"><i class="fa-fw fas fa-video"></i><span> 视频</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/zh/books/"><i class="fa-fw fas fa-book"></i><span> 书籍</span></a></div><div class="menus_item"><a class="site-page" href="/zh/link/"><i class="fa-fw fas fa-link"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" href="/zh/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div><div class="menus_item"><a class="site-page" href="/zh/guestbook/"><i class="fa-fw fas fa-comment-dots"></i><span> 留言板</span></a></div><div class="menus_item"><a class="site-page" target="_blank" rel="noopener" href="https://li-xiang.xyz"><i class="fa-fw fas fa-globe"></i><span> 主站</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(https://raw.githubusercontent.com/XLOverflow/blog-image/main/david-kaloczi-012FTEA0ZQ0-unsplash.jpg);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/zh/"><span class="site-name">Life is not a race, but a journey</span></a><a class="nav-page-title" href="/zh/"><span class="site-name">Git Remote Connection</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/zh/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/zh/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/zh/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/zh/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-list"></i><span> 清单</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/zh/List/music/"><i class="fa-fw fas fa-music"></i><span> 音乐</span></a></li><li><a class="site-page child" href="/zh/List/gallery/"><i class="fa-fw fa fa-image"></i><span> 相册</span></a></li><li><a class="site-page child" href="/zh/List/movies/"><i class="fa-fw fas fa-video"></i><span> 视频</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/zh/books/"><i class="fa-fw fas fa-book"></i><span> 书籍</span></a></div><div class="menus_item"><a class="site-page" href="/zh/link/"><i class="fa-fw fas fa-link"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" href="/zh/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div><div class="menus_item"><a class="site-page" href="/zh/guestbook/"><i class="fa-fw fas fa-comment-dots"></i><span> 留言板</span></a></div><div class="menus_item"><a class="site-page" target="_blank" rel="noopener" href="https://li-xiang.xyz"><i class="fa-fw fas fa-globe"></i><span> 主站</span></a></div></div><!-- Language switch button styled like menu item--><div class="menus_items lang-switch"><div class="menus_item"><a class="site-page lang-toggle" href="/"><i class="fas fa-language fa-fw"></i><span> English</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">Git Remote Connection</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2022-07-17T20:54:39.000Z" title="发表于 2022-07-17 16:54:39">2022-07-17</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-07T00:58:54.211Z" title="更新于 2026-12-06 19:58:54">2026-12-06</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/zh/categories/%E5%B7%A5%E5%85%B7%E4%B8%8E%E5%B7%A5%E4%BD%9C%E6%B5%81/">工具与工作流</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">2.5k</span><span class="post-meta-separator">|</span><i class="far fa-clock fa-fw post-meta-icon"></i><span class="post-meta-label">阅读时长:</span><span>8分钟</span></span><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><p>这篇文章是基于之前的《Git
-入门》文章写的，主要是因为我在尝试将一些资源文件上传到 GitHub
-时遇到了不少问题。</p>
+<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="canonical" href="https://blog.li-xiang.xyz/zh/2022/07/17/Tools/Git%20Remote%20Connection/"><link rel="alternate" type="application/rss+xml" title="Xiang Li" href="/zh/feed.xml"><meta name="referrer" content="no-referrer"><link rel="icon" href="/icon.svg"><link rel="alternate" hreflang="en" href="/2022/07/17/Tools/Git%20Remote%20Connection/"><title>Git Remote Connection · Xiang Li</title><link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/theme.css"><script src="/math-config.js" defer></script><script src="/playlist.js" defer></script><script src="/listen.js" defer></script><script src="/reader.js" defer></script></head>
+<body data-id="60" data-api="https://api.li-xiang.xyz"><div id="progress"></div><div class="wrap">
+<header><a class="brand" href="/zh/"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"  fill="currentColor"><defs><mask id="eyes" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><g fill="white"><g transform="rotate(-9 32 32)"><path d="M5 36C6 27 14 12 26 8C37 4 47 7 50 19C52 27 59 28 60 36C61 42 54 46 46 47L50 52C54 58 48 61 43 58L33 48H25L19 56C14 62 7 60 10 53L14 46Q3 45 5 36Z"/><g fill="black"><ellipse cx="31" cy="27" rx="5.8" ry="8"/><ellipse cx="45" cy="26" rx="5" ry="7.3"/></g><ellipse cx="33" cy="27" rx="2.4" ry="4"/><ellipse cx="47" cy="26" rx="2.1" ry="3.7"/></g></g></mask></defs><path mask="url(#eyes)" d="M0 0H64V64H0Z"/></svg> Xiang Li</a><nav class="primary"><a href="/zh/">首页</a><a href="/zh/archives/">归档</a><a href="/zh/categories/">分类</a><a href="/zh/tags/">标签</a><details class="more"><summary>更多 ⌄</summary><div><a href="/zh/featured/">全部精选</a><a href="/zh/books/">书单</a><a href="/zh/List/music/">音乐</a><a href="/zh/guestbook/">留言板</a><a href="https://li-xiang.xyz/#about">关于 ↗</a><a href="https://li-xiang.xyz/">个人主页 ↗</a></div></details></nav>
+<div class="tools"><div id="audio-slot"></div><button class="ask" id="openAsk" aria-label="问博客"><span aria-hidden="true">✦</span> 问博客</button><button id="find" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><kbd>⌘ K</kbd></button><a href="/2022/07/17/Tools/Git%20Remote%20Connection/">EN</a><select id="mode" aria-label="切换主题"><option value="auto">◐ 自动</option><option value="light">☀ 浅色</option><option value="dark">☾ 深色</option></select></div></header>
+<main><div class="crumb"><a href="/zh/">首页</a> / <a href="/zh/topics/foundations/">编程与工具</a></div><div class="read"><article data-writing="{&quot;title&quot;:&quot;Git Remote Connection&quot;,&quot;date&quot;:&quot;2022-07-17&quot;,&quot;lang&quot;:&quot;zh&quot;,&quot;kind&quot;:&quot;note&quot;,&quot;topic&quot;:&quot;foundations&quot;,&quot;categories&quot;:[&quot;工具与工作流&quot;],&quot;tags&quot;:[&quot;Git&quot;],&quot;series&quot;:null,&quot;order&quot;:99,&quot;featured&quot;:false,&quot;featured_main&quot;:false,&quot;pinned&quot;:false,&quot;toc&quot;:true,&quot;toc_depth&quot;:2,&quot;typography&quot;:&quot;standard&quot;,&quot;numbered&quot;:&quot;auto&quot;,&quot;comments&quot;:true,&quot;technical&quot;:true}"><h1>Git Remote Connection</h1><div class="reader-bar"><div class="meta"><time>2022-07-17</time><span>11 min</span><span id="views"></span><a href="#comments">评论 ↓</a></div><details class="reader-settings"><summary>阅读设置 <span> Aa</span></summary><div class="reader-controls"><div role="group" aria-label="阅读布局"><button data-layout="standard">标准</button><button data-layout="wide">宽屏</button><button data-layout="focus">专注</button></div><div class="type-size"><button id="smaller" aria-label="减小字号">A−</button><button id="normal" aria-label="恢复字号">17</button><button id="larger" aria-label="增大字号">A+</button></div></div></details></div><div class="chapter-tools"><details class="only-mobile"><summary>本文目录</summary><div class="outline"></div></details><details class="only-mobile sequence"><summary>同专题文章</summary><a class="" href="/zh/2024/09/26/HUST-Labs/HUST%20Information%20System%20Security%20Lab3-Web%20Security/">HUST Information System Security Lab3-Web Security</a><a class="" href="/zh/2024/09/26/HUST-Labs/HUST%20Information%20System%20Security%20Lab2-System%20Security/">HUST Information System Security Lab2-System Security</a><a class="" href="/zh/2024/09/26/HUST-Labs/HUST%20Information%20System%20Security%20Lab1-Software%20Security/">HUST Information System Security Lab1-Software Security</a><a class="" href="/zh/2023/12/05/HUST-Labs/HUST%20Operating%20System%20Lab3:%20Memory%20Management/">HUST Operating System Lab3: Memory Management</a><a class="" href="/zh/2023/11/29/HUST-Labs/HUST%20Operating%20System%20Lab2:%20Process&amp;Thread%20Synchronization%20Mechanisms%20and%20Application%20Programming/">HUST Operating System Lab2: Process&amp;Thread Synchronization Mechanisms and Application Programming</a><a class="" href="/zh/2023/02/17/Tools/Campus%20Network%20Router%20Connection%20with%20Web%20Authentication/">Campus Network Router Connection with Web Authentication</a><a class="" href="/zh/2022/09/03/CPP/Qt/">Qt</a><a class="" href="/zh/2022/08/04/CPP/Stream%20Library%20and%20Input&amp;Output/">Stream Library and Input/Output</a><a class="" href="/zh/2022/08/04/CPP/Generic%20Programming%20and%20C++%20Standard%20Template%20Library%20(STL)/">Generic Programming and C++ Standard Template Library (STL)</a><a class="" href="/zh/2022/08/04/CPP/Templates%20and%20Data%20Organization/">Templates and Data Organization</a><a class="" href="/zh/2022/07/31/CPP/Polymorphism/">Polymorphism</a><a class="" href="/zh/2022/07/31/CPP/CPP%20Inheritance%20and%20Derivation/">CPP Inheritance and Derivation</a><a class="" href="/zh/2022/07/23/CPP/C++%20Arrays,%20Pointers%20and%20Strings/">C++ Arrays, Pointers and Strings</a><a class="" href="/zh/2022/07/21/CPP/C++%20Data%20Sharing%20and%20Protection/">C++ Data Sharing and Protection</a><a class="" href="/zh/2022/07/20/CPP/C++%20Classes%20and%20Objects/">C++ Classes and Objects</a><a class="" href="/zh/2022/07/20/CPP/C++%20Functions/">C++ Functions</a><a class="" href="/zh/2022/07/20/CPP/Important%20Points%20to%20Note%20in%20C++%20Basics/">Important Points to Note in C++ Basics</a><a class="active" href="/zh/2022/07/17/Tools/Git%20Remote%20Connection/">Git Remote Connection</a><a class="" href="/zh/2022/07/05/Tools/Git%20Introduction/">Git Introduction</a><a class="" href="/zh/2022/06/20/Tools/Makefile%20Introduction/">Makefile Introduction</a><a class="" href="/zh/2022/06/13/Tools/Computer%20Network%20Fundamentals/">Computer Network Fundamentals</a></details></div><div class="article-body"><p>这篇文章是基于之前的《Git 入门》文章写的，主要是因为我在尝试将一些资源文件上传到 GitHub 时遇到了不少问题。</p>
 <p>我认为目前可以实现的建立连接的方式有 <strong>两种</strong>。</p>
-<p>在描述实现方法之前，我认为我们应该了解
-<strong>远程操作命令</strong>。</p>
+<p>在描述实现方法之前，我认为我们应该了解 <strong>远程操作命令</strong>。</p>
 <h2 id="常用-git-命令">常用 Git 命令</h2>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br></pre></td><td class="code"><pre><span class="line">git init                    //初始化本地仓库，生成 .git 文件夹，这是 git 的核心</span><br><span class="line"></span><br><span class="line">git add [target]            //将目标文件添加到暂存区</span><br><span class="line"></span><br><span class="line">git rm -f &lt;filename&gt;        //该命令将文件从暂存区和工作目录中删除</span><br><span class="line"></span><br><span class="line">git rm --cached &lt;filename&gt;  //当你添加了不想要的文件时，该命令可以从暂存区删除文件，但保留在工作目录中</span><br><span class="line"></span><br><span class="line">git commit                  //提交暂存区的文件，使用 -m [message] 添加必要信息（如果没有添加也可以自动弹出）</span><br><span class="line"></span><br><span class="line">git status                  //查看 git 状态</span><br><span class="line"></span><br><span class="line">git clone [url or ssh]      </span><br><span class="line">//非常重要的一点是直接克隆远程仓库，默认会自动连接到克隆的远程仓库，命名为 origin</span><br><span class="line"></span><br><span class="line">git pull origin master      </span><br><span class="line">//将远程仓库 &quot;origin&quot; 中对应的分支拉取到本地仓库的 master，通常在 push 之前需要先拉取最新的仓库</span><br><span class="line"></span><br><span class="line">git pull origin master --allow-unrelated-histories </span><br><span class="line">//如果本地和远程是两个独立的仓库，拉取时需要指定 &quot;allow unrelated histories merge&quot;，否则会失败</span><br><span class="line"></span><br><span class="line">git push origin master </span><br><span class="line">//将本地仓库的内容提交到远程仓库（origin 是远程分支名称，master 是当前分支名称。注意该命令并不完全完整，实际使用中，如果是第一次提交到远程，应该使用 [git push -u origin master]，如果不是第一次，则直接使用 git push）</span><br><span class="line"></span><br><span class="line">git remote add origin [url or ssh]</span><br><span class="line">//添加一个远程仓库连接并命名为 &quot;origin&quot;，当然也可以自定义其他名称，但一般命名为 origin</span><br><span class="line"></span><br><span class="line">git remote rm origin        //删除名为 &quot;origin&quot; 的远程仓库连接</span><br><span class="line"></span><br><span class="line">git remote set-url origin [url or ssh]</span><br><span class="line">//修改 &quot;origin&quot; 的 url（结合上面的命令，有两种修改远程仓库连接的方法：一种是删除再添加，另一种是直接修改）</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<pre class="shell"><code>git init                    //初始化本地仓库，生成 .git 文件夹，这是 git 的核心
+
+git add [target]            //将目标文件添加到暂存区
+
+git rm -f &lt;filename&gt;        //该命令将文件从暂存区和工作目录中删除
+
+git rm --cached &lt;filename&gt;  //当你添加了不想要的文件时，该命令可以从暂存区删除文件，但保留在工作目录中
+
+git commit                  //提交暂存区的文件，使用 -m [message] 添加必要信息（如果没有添加也可以自动弹出）
+
+git status                  //查看 git 状态
+
+git clone [url or ssh]      
+//非常重要的一点是直接克隆远程仓库，默认会自动连接到克隆的远程仓库，命名为 origin
+
+git pull origin master      
+//将远程仓库 "origin" 中对应的分支拉取到本地仓库的 master，通常在 push 之前需要先拉取最新的仓库
+
+git pull origin master --allow-unrelated-histories 
+//如果本地和远程是两个独立的仓库，拉取时需要指定 "allow unrelated histories merge"，否则会失败
+
+git push origin master 
+//将本地仓库的内容提交到远程仓库（origin 是远程分支名称，master 是当前分支名称。注意该命令并不完全完整，实际使用中，如果是第一次提交到远程，应该使用 [git push -u origin master]，如果不是第一次，则直接使用 git push）
+
+git remote add origin [url or ssh]
+//添加一个远程仓库连接并命名为 "origin"，当然也可以自定义其他名称，但一般命名为 origin
+
+git remote rm origin        //删除名为 "origin" 的远程仓库连接
+
+git remote set-url origin [url or ssh]
+//修改 "origin" 的 url（结合上面的命令，有两种修改远程仓库连接的方法：一种是删除再添加，另一种是直接修改）
+</code></pre>
 <blockquote>
 <p>URL 和 SSH 可以从仓库界面的代码按钮中查看和复制，SSH 更加安全。</p>
 </blockquote>
 <figure>
-<img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20200213161009663.png"
-alt="原理" />
-<figcaption aria-hidden="true">原理</figcaption>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20200213161009663.png" alt="原理" loading="lazy">
+<figcaption>原理</figcaption>
 </figure>
 <h3 id="git-add-.-和-git-add-的区别">git add . 和 git add * 的区别</h3>
-<p>git add . 会添加所有文件、文件夹和子文件夹，包括 .gitignore
-和任何其他以点开头的内容；</p>
-<p>git add *
-会添加任何文件、文件夹和子文件夹，但不包括以点开头的文件。</p>
-<p>git add . 也会遵循 .gitignore，而 git add * 在任何非点文件被
-gitignore 时会抛出错误。<u>使用 git add . 比 git add *
-要好得多</u>。</p>
-<p>* 不是 git 的一部分，它是由 shell 解释的通配符。 *
-扩展为当前目录中的所有文件，然后传递给 git，git 添加所有文件。 .
-是当前目录本身，git add 会添加它及其下的所有文件。</p>
-<p>add *
-意味着添加当前目录中的所有文件，除了名称以点开头的文件。这是一个 shell
-特性，Git 只接收文件列表。</p>
-<p>add . 在 shell 中没有特殊含义，因此 git
-会递归添加整个目录，几乎是一样的，但包括名称以点开头的文件。</p>
+<p>git add . 会添加所有文件、文件夹和子文件夹，包括 .gitignore 和任何其他以点开头的内容；</p>
+<p>git add * 会添加任何文件、文件夹和子文件夹，但不包括以点开头的文件。</p>
+<p>git add . 也会遵循 .gitignore，而 git add * 在任何非点文件被 gitignore 时会抛出错误。<u>使用 git add . 比 git add * 要好得多</u>。</p>
+<p>* 不是 git 的一部分，它是由 shell 解释的通配符。 * 扩展为当前目录中的所有文件，然后传递给 git，git 添加所有文件。 . 是当前目录本身，git add 会添加它及其下的所有文件。</p>
+<p>add * 意味着添加当前目录中的所有文件，除了名称以点开头的文件。这是一个 shell 特性，Git 只接收文件列表。</p>
+<p>add . 在 shell 中没有特殊含义，因此 git 会递归添加整个目录，几乎是一样的，但包括名称以点开头的文件。</p>
 <h3 id="删除远程仓库文件的方法">删除远程仓库文件的方法</h3>
-<p>删除时需要注意的一点是，暂存区中的文件
-<u>在提交后不会被清除</u>。同样，你删除的文件仍在暂存区，你需要
-<u>从暂存区移除已删除的文件</u>，才能提交。</p>
-<h4
-id="从当前工作目录和暂存区删除文件或目录">从当前工作目录和暂存区删除文件或目录。</h4>
-<p><code>git rm &lt;file&gt;</code>
-<code>git rm -r &lt;path&gt;</code></p>
+<p>删除时需要注意的一点是，暂存区中的文件 <u>在提交后不会被清除</u>。同样，你删除的文件仍在暂存区，你需要 <u>从暂存区移除已删除的文件</u>，才能提交。</p>
+<h4 id="从当前工作目录和暂存区删除文件或目录">从当前工作目录和暂存区删除文件或目录。</h4>
+<p><code>git rm &lt;file&gt;</code> <code>git rm -r &lt;path&gt;</code></p>
 <h4 id="仅从暂存区删除文件或目录">仅从暂存区删除文件或目录。</h4>
-<p><code>git rm --cached &lt;file&gt;</code>
-<code>git rm -r --cached &lt;path&gt;</code></p>
+<p><code>git rm --cached &lt;file&gt;</code> <code>git rm -r --cached &lt;path&gt;</code></p>
 <h4 id="直接删除方法">直接删除方法</h4>
 <p>直接删除指定的文件或目录。适合需要删除的文件数量相对较少的情况。</p>
-<p><code>git rm -r --cached demo</code>
-<code>git commit -m '删除 demo 文件夹'</code>
-<code>git push -u origin master</code></p>
+<p><code>git rm -r --cached demo</code> <code>git commit -m '删除 demo 文件夹'</code> <code>git push -u origin master</code></p>
 <h4 id="过滤删除方法">过滤删除方法</h4>
-<p>在项目根目录添加 .gitignore
-文件以过滤掉不需要的文件，然后执行命令。该操作的原理是删除暂存区中的所有文件，然后通过
-git add . 命令将 .gitignore
-文件过滤的文件添加到暂存区。此方法适合批量删除文件。</p>
-<p><code>git rm -r --cached .</code> <code>git add .</code>
-<code>git commit</code> <code>git push  -u origin master</code></p>
+<p>在项目根目录添加 .gitignore 文件以过滤掉不需要的文件，然后执行命令。该操作的原理是删除暂存区中的所有文件，然后通过 git add . 命令将 .gitignore 文件过滤的文件添加到暂存区。此方法适合批量删除文件。</p>
+<p><code>git rm -r --cached .</code> <code>git add .</code> <code>git commit</code> <code>git push  -u origin master</code></p>
 <p>无论是直接删除还是过滤删除，目的是删除暂存区中已删除文件的记录。</p>
 <p>PS：注意命令行提示中的各种信息</p>
 <h2 id="第一个实现方法-git-clone">第一个实现方法 (git clone)</h2>
-<h3 id="步骤1在-github-上创建一个名为-git_test-的仓库">步骤1：在 GitHub
-上创建一个名为 git_test 的仓库</h3>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2017.12.03.png" /></p>
-<h3 id="步骤2进入一个文件夹并使用-git-clone">步骤2：进入一个文件夹并使用
-git clone <repository URL or SSH></h3>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2019.28.52.png" /></p>
-<p>此时，git clone
-完全克隆了整个仓库到本地。它会生成一个与仓库同名的文件夹。进入该文件夹，你可以直接看到
-.git 文件。</p>
-<h3
-id="步骤3无需远程连接自动建立连接默认是-origin">步骤3：无需远程连接，自动建立连接（默认是
-origin）</h3>
+<h3 id="步骤1在-github-上创建一个名为-git_test-的仓库">步骤1：在 GitHub 上创建一个名为 git_test 的仓库</h3>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2017.12.03.png" loading="lazy"></p>
+<h3 id="步骤2进入一个文件夹并使用-git-clone">步骤2：进入一个文件夹并使用 git clone <repository></repository></h3>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2019.28.52.png" loading="lazy"></p>
+<p>此时，git clone 完全克隆了整个仓库到本地。它会生成一个与仓库同名的文件夹。进入该文件夹，你可以直接看到 .git 文件。</p>
+<h3 id="步骤3无需远程连接自动建立连接默认是-origin">步骤3：无需远程连接，自动建立连接（默认是 origin）</h3>
 <p>使用 git remote -v 查看远程连接信息</p>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2019.35.28.png" /></p>
-<h3
-id="步骤4创建测试文件并提交到远程仓库">步骤4：创建测试文件并提交到远程仓库</h3>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2019.39.24.png" /></p>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2019.42.25.png" /></p>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2019.35.28.png" loading="lazy"></p>
+<h3 id="步骤4创建测试文件并提交到远程仓库">步骤4：创建测试文件并提交到远程仓库</h3>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2019.39.24.png" loading="lazy"></p>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2019.42.25.png" loading="lazy"></p>
 <p>测试完成！</p>
-<h2 id="第二个实现方法-初始化本地仓库-手动添加连接">第二个实现方法
-(初始化本地仓库 + 手动添加连接)</h2>
-<h3 id="步骤1在-github-上创建一个新仓库同时初始化本地仓库">步骤1：在
-GitHub 上创建一个新仓库，同时初始化本地仓库</h3>
+<h2 id="第二个实现方法-初始化本地仓库-手动添加连接">第二个实现方法 (初始化本地仓库 + 手动添加连接)</h2>
+<h3 id="步骤1在-github-上创建一个新仓库同时初始化本地仓库">步骤1：在 GitHub 上创建一个新仓库，同时初始化本地仓库</h3>
 <p>创建新仓库：</p>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2019.52.37.png" /></p>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2019.52.37.png" loading="lazy"></p>
 <p>进入文件夹 ~/Desktop/git_freely 并使用 git init 初始化本地仓库</p>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2019.54.27.png" /></p>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2019.54.27.png" loading="lazy"></p>
 <p>可以看到本地仓库尚未建立远程连接。</p>
 <h3 id="步骤2建立远程连接">步骤2：建立远程连接</h3>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2019.56.10.png" /></p>
-<p>此时可以看到已经建立了远程连接，给远程仓库的名称其实可以随意（通常是
-origin），我命名为 lixiang。</p>
-<h3
-id="提问此时我们可以直接根据第一个实现方法创建测试文件然后-git-addcommitpush-吗"><u>提问：此时我们可以直接根据第一个实现方法创建测试文件，然后
-git add、commit、push 吗？</u></h3>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2019.56.10.png" loading="lazy"></p>
+<p>此时可以看到已经建立了远程连接，给远程仓库的名称其实可以随意（通常是 origin），我命名为 lixiang。</p>
+<h3 id="提问此时我们可以直接根据第一个实现方法创建测试文件然后-git-addcommitpush-吗"><u>提问：此时我们可以直接根据第一个实现方法创建测试文件，然后 git add、commit、push 吗？</u></h3>
 <p>既然我提问了，那肯定是不可以的😄，如果你不相信我们来试试。</p>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.02.15.png" /></p>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.02.15.png" loading="lazy"></p>
 <p>为什么？</p>
-<p>这可能需要理解一些 git
-的基本原理。我相信大家都听说过它被称为分布式版本控制。我们只关注“版本控制”这四个字。你的本地仓库是否有远程仓库的任何版本？你需要知道，当你在
-GitHub 上创建一个新仓库时，它有一个名为 <u>initial commit</u>
-的第一个版本（可能不叫这个），但总之，我想说的是创建伴随着第一次初始化提交，但本地没有。你可能会问，为什么没有，你怎么知道？我们来用
-git log 检查一下😜</p>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.09.01.png" /></p>
-<p>让我解释一下，这是我为了演示我提到的反例而做的提交。实际上，应该是
-git log 后没有任何内容。</p>
+<p>这可能需要理解一些 git 的基本原理。我相信大家都听说过它被称为分布式版本控制。我们只关注“版本控制”这四个字。你的本地仓库是否有远程仓库的任何版本？你需要知道，当你在 GitHub 上创建一个新仓库时，它有一个名为 <u>initial commit</u> 的第一个版本（可能不叫这个），但总之，我想说的是创建伴随着第一次初始化提交，但本地没有。你可能会问，为什么没有，你怎么知道？我们来用 git log 检查一下😜</p>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.09.01.png" loading="lazy"></p>
+<p>让我解释一下，这是我为了演示我提到的反例而做的提交。实际上，应该是 git log 后没有任何内容。</p>
 <h3 id="解决方案">解决方案：</h3>
-<p>只需拉取远程仓库的初始化版本，作为本地的基础版本，这就是版本控制的意义。git
-pull 是非常直观的</p>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.13.45.png" /></p>
-<p>它提示该操作不成功，因为我有一个 test.txt
-文件，而本地仓库的第一次提交与远程仓库的初始版本不同，因此提示我有分歧的分支，等等，正如它的提示所说，你可以使用
-<code>git pull --rebase lixiang main</code></p>
-<p>你可能不知道这个 <code>--rebase</code>
-是做什么的，它实际上是分支合并提交，直接将远程仓库和本地仓库合并，而不管它，生成一个提交。</p>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.22.04.png" /></p>
+<p>只需拉取远程仓库的初始化版本，作为本地的基础版本，这就是版本控制的意义。git pull 是非常直观的</p>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.13.45.png" loading="lazy"></p>
+<p>它提示该操作不成功，因为我有一个 test.txt 文件，而本地仓库的第一次提交与远程仓库的初始版本不同，因此提示我有分歧的分支，等等，正如它的提示所说，你可以使用 <code>git pull --rebase lixiang main</code></p>
+<p>你可能不知道这个 <code>--rebase</code> 是做什么的，它实际上是分支合并提交，直接将远程仓库和本地仓库合并，而不管它，生成一个提交。</p>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.22.04.png" loading="lazy"></p>
 <p>成功了！让我们用 git log 检查一下……</p>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.23.03.png" /></p>
-<p>可以看到远程仓库的 Initial commit
-已经与我第一次的本地提交合并，但此时远程和本地仓库并不同步！需要上传到远程仓库。</p>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.23.03.png" loading="lazy"></p>
+<p>可以看到远程仓库的 Initial commit 已经与我第一次的本地提交合并，但此时远程和本地仓库并不同步！需要上传到远程仓库。</p>
 <h3 id="步骤3git-push">步骤3：git push</h3>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.28.42.png" /></p>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.29.24.png" /></p>
-<p>成功了，有一个小问题是分支已经改变。这里的原因是本地初始化的默认分支是
-master，而远程仓库的默认分支是 main。但这不是大问题。</p>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.28.42.png" loading="lazy"></p>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.29.24.png" loading="lazy"></p>
+<p>成功了，有一个小问题是分支已经改变。这里的原因是本地初始化的默认分支是 master，而远程仓库的默认分支是 main。但这不是大问题。</p>
 <p>修改默认分支的命令</p>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">git config --global init.defaultBranch &lt;default branch name&gt;</span><br></pre></td></tr></table></figure>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1"></a><span class="fu">git</span> config <span class="at">--global</span> init.defaultBranch <span class="op">&lt;</span>default branch name<span class="op">&gt;</span></span></code></pre></div>
 <p>如果你不理解上述过程，也没关系，我把它写得复杂了，实际上应该简单得多，没问题，让我写一个简单版本。</p>
 <h2 id="第二种方法的简化">第二种方法的简化</h2>
-<h3
-id="步骤1创建远程仓库并初始化本地仓库">步骤1：创建远程仓库并初始化本地仓库</h3>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.35.31.png" /></p>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.36.50.png" /></p>
+<h3 id="步骤1创建远程仓库并初始化本地仓库">步骤1：创建远程仓库并初始化本地仓库</h3>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.35.31.png" loading="lazy"></p>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.36.50.png" loading="lazy"></p>
 <h3 id="步骤2手动建立远程连接">步骤2：手动建立远程连接</h3>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.43.25.png" /></p>
-<h3 id="步骤3拉取git-pull远程仓库的初始版本">步骤3：拉取（git
-pull）远程仓库的初始版本</h3>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.44.13.png" /></p>
-<p>如果你看过我之前的解释，你会发现 <code>--rebase</code>
-参数并不需要，因为初始化后我什么都没做，提交记录是空的，空仓库当然在拉取任何东西时不会产生任何分歧。对于空仓库，根本不存在合并的问题！</p>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.43.25.png" loading="lazy"></p>
+<h3 id="步骤3拉取git-pull远程仓库的初始版本">步骤3：拉取（git pull）远程仓库的初始版本</h3>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.44.13.png" loading="lazy"></p>
+<p>如果你看过我之前的解释，你会发现 <code>--rebase</code> 参数并不需要，因为初始化后我什么都没做，提交记录是空的，空仓库当然在拉取任何东西时不会产生任何分歧。对于空仓库，根本不存在合并的问题！</p>
 <p>让我们用 git log 检查一下</p>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.47.04.png" /></p>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.47.04.png" loading="lazy"></p>
 <p>正是如此！最后一步！😬</p>
-<h3
-id="步骤4创建测试文件后git-push-上传到远程仓库">步骤4：创建测试文件后，git
-push 上传到远程仓库</h3>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.51.01.png" /></p>
+<h3 id="步骤4创建测试文件后git-push-上传到远程仓库">步骤4：创建测试文件后，git push 上传到远程仓库</h3>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.51.01.png" loading="lazy"></p>
 <p>让我们在 GitHub 上检查一下</p>
-<p><img
-src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.51.47.png" /></p>
+<p><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/%E6%88%AA%E5%B1%8F2022-07-17%2020.51.47.png" loading="lazy"></p>
 <h2 id="总结">总结</h2>
-<p>我认为我所说的只是冰山一角，逐步教你如何连接本地和远程仓库并提交你想上传的文件。实际上，GitHub
-支持直接文件上传，见上图中的 <u>Add
-File</u>。我学习这个并没有特别的目的，只是觉得很有趣。如果你想更深入地了解，可以参考我之前的
-<a
-target="_blank" rel="noopener" href="https://hustlixiang21.github.io/2022/07/05/git入门/">博客文章</a></p>
+<p>我认为我所说的只是冰山一角，逐步教你如何连接本地和远程仓库并提交你想上传的文件。实际上，GitHub 支持直接文件上传，见上图中的 <u>Add File</u>。我学习这个并没有特别的目的，只是觉得很有趣。如果你想更深入地了解，可以参考我之前的 <a href="/zh/2022/07/05/Tools/Git%20Introduction/">博客文章</a></p>
 <p>顺便提一下，这篇文章基本上都是我自己写的，但我确实阅读了很多其他人的观点，并且自己不断犯错，但这就是学习的过程。我会在这里附上我参考的一些原创文章。</p>
-<p><a target="_blank" rel="noopener" href="https://zhuanlan.zhihu.com/p/359108193">知乎_Git
-使用（连接远程仓库）</a></p>
-<p><a
-target="_blank" rel="noopener" href="https://blog.csdn.net/phily123/article/details/121160072">CSDN_删除远程仓库文件</a></p>
-<p><a
-target="_blank" rel="noopener" href="https://blog.csdn.net/A496608119/article/details/123566231">CSDN_Git
-本地文件上传到远程仓库</a></p>
-<p><a
-target="_blank" rel="noopener" href="https://blog.csdn.net/u014630142/article/details/120261403">CSDN_删除
-Git 远程仓库文件</a></p>
+<p><a href="https://zhuanlan.zhihu.com/p/359108193">知乎_Git 使用（连接远程仓库）</a></p>
+<p><a href="https://blog.csdn.net/phily123/article/details/121160072">CSDN_删除远程仓库文件</a></p>
+<p><a href="https://blog.csdn.net/A496608119/article/details/123566231">CSDN_Git 本地文件上传到远程仓库</a></p>
+<p><a href="https://blog.csdn.net/u014630142/article/details/120261403">CSDN_删除 Git 远程仓库文件</a></p>
 <p>仔细看看他们写的内容，可能比我写的更清晰。我的目的仍然是通过我对原理和过程的理解，逐步建立连接。这可以说是我第一篇也有点像教程的博客文章。感谢观看！</p>
-</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://blog.li-xiang.xyz/zh">Xiang Li</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://blog.li-xiang.xyz/zh/2022/07/17/Tools/Git%20Remote%20Connection/">https://blog.li-xiang.xyz/zh/2022/07/17/Tools/Git%20Remote%20Connection/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://blog.li-xiang.xyz/zh" target="_blank">Life is not a race, but a journey</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/zh/tags/Study-Notes/">Study Notes</a><a class="post-meta__tags" href="/zh/tags/git/">git</a><a class="post-meta__tags" href="/zh/tags/CS-Tools/">CS Tools</a></div><div class="post-share"><div class="social-share" data-image="https://raw.githubusercontent.com/XLOverflow/blog-image/main/david-kaloczi-012FTEA0ZQ0-unsplash.jpg" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/zh/2022/07/20/Blog/Blog%20Writing%20Tricks/" title="Blog Writing Tricks"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/colin-watts-6YcKNe4yOwE-unsplash.jpg" onerror="onerror=null;src='/zh/img/404.jpg'" alt="cover of previous post"><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">Blog Writing Tricks</div></div><div class="info-2"><div class="info-item-1">Some writing techniques for the butterfly theme in markdown format</div></div></div></a><a class="pagination-related" href="/zh/2022/07/05/Tools/Git%20Introduction/" title="Git Introduction"><img class="cover" src="https://pic2.zhimg.com/80/v2-7cb1b45abcd853e66e024a802aa4fffc_1440w.jpeg" onerror="onerror=null;src='/zh/img/404.jpg'" alt="cover of next post"><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">Git Introduction</div></div><div class="info-2"><div class="info-item-1">Basic concepts and operations of git</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/zh/2022/07/05/Tools/Git%20Introduction/" title="Git Introduction"><img class="cover" src="https://pic2.zhimg.com/80/v2-7cb1b45abcd853e66e024a802aa4fffc_1440w.jpeg" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2022-07-05</div><div class="info-item-2">Git Introduction</div></div><div class="info-2"><div class="info-item-1">Basic concepts and operations of git</div></div></div></a><a class="pagination-related" href="/zh/2026/01/29/11711-Advanced-NLP/11711-Advanced-NLP-Architectures/" title="11-711 高级自然语言处理：模型架构"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20260126152238836.png" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-01-29</div><div class="info-item-2">11-711 高级自然语言处理：模型架构</div></div><div class="info-2"><div class="info-item-1">关于CMU 11-711高级自然语言处理的RNN架构、编码器-解码器模型和注意力机制的笔记。</div></div></div></a><a class="pagination-related" href="/zh/2026/01/23/11711-Advanced-NLP/11711-Advanced-NLP-Fundamentals/" title="11-711 高级自然语言处理：基础"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20260126152238836.png" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-01-22</div><div class="info-item-2">11-711 高级自然语言处理：基础</div></div><div class="info-2"><div class="info-item-1">CMU 11-711 高级自然语言处理的笔记和总结。</div></div></div></a><a class="pagination-related" href="/zh/2026/01/29/11711-Advanced-NLP/11711-Advanced-NLP-Learning-Inference/" title="11-711 高级自然语言处理：学习与推理"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20260126152238836.png" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-01-29</div><div class="info-item-2">11-711 高级自然语言处理：学习与推理</div></div><div class="info-2"><div class="info-item-1">卡内基梅隆大学 11-711 高级自然语言处理的学习算法和推理方法笔记。</div></div></div></a><a class="pagination-related" href="/zh/2026/03/05/11711-Advanced-NLP/11711-Advanced-NLP-Multimodal/" title="11-711 高级自然语言处理：多模态建模"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20260126152238836.png" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-03-04</div><div class="info-item-2">11-711 高级自然语言处理：多模态建模</div></div><div class="info-2"><div class="info-item-1">CMU 11-711 高级自然语言处理中多模态建模的笔记，涵盖 ViT、CLIP、LLaVA 风格对接、基于 token 的图像生成、扩散模型与 flow matching。</div></div></div></a><a class="pagination-related" href="/zh/2026/04/07/11711-Advanced-NLP/11711-Advanced-NLP-Parallelism-Scaling/" title="11-711 高级自然语言处理：并行与扩展"><img class="cover" src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20260126152238836.png" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-04-06</div><div class="info-item-2">11-711 高级自然语言处理：并行与扩展</div></div><div class="info-2"><div class="info-item-1">CMU 11-711 高级自然语言处理并行与扩展笔记，涵盖单 GPU 训练基础、数据/张量/流水线并行、ZeRO 内存优化，以及大规模 LLM 训练的策略选择。</div></div></div></a></div></div><hr class="custom-hr"/><div id="post-comment"><div class="comment-head"><div class="comment-headline"><i class="fas fa-comments fa-fw"></i><span> 评论</span></div></div><div class="comment-wrap"><div><div id="gitalk-container"></div></div></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="https://pica.zhimg.com/80/v2-b6830c2136b7784c0aba649af7ec2867_1440w.jpeg" onerror="this.onerror=null;this.src='/zh/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Xiang Li</div><div class="author-info-description">Xiang Li 的中文博客</div><div class="site-data"><a href="/zh/archives/"><div class="headline">文章</div><div class="length-num">65</div></a><a href="/zh/tags/"><div class="headline">标签</div><div class="length-num">121</div></a><a href="/zh/categories/"><div class="headline">分类</div><div class="length-num">18</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/XLOverflow"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">写下来，直到想明白。</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B8%B8%E7%94%A8-git-%E5%91%BD%E4%BB%A4"><span class="toc-number">1.</span> <span class="toc-text">常用 Git 命令</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#git-add-.-%E5%92%8C-git-add-%E7%9A%84%E5%8C%BA%E5%88%AB"><span class="toc-number">1.1.</span> <span class="toc-text">git add . 和 git add * 的区别</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%88%A0%E9%99%A4%E8%BF%9C%E7%A8%8B%E4%BB%93%E5%BA%93%E6%96%87%E4%BB%B6%E7%9A%84%E6%96%B9%E6%B3%95"><span class="toc-number">1.2.</span> <span class="toc-text">删除远程仓库文件的方法</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BB%8E%E5%BD%93%E5%89%8D%E5%B7%A5%E4%BD%9C%E7%9B%AE%E5%BD%95%E5%92%8C%E6%9A%82%E5%AD%98%E5%8C%BA%E5%88%A0%E9%99%A4%E6%96%87%E4%BB%B6%E6%88%96%E7%9B%AE%E5%BD%95"><span class="toc-number">1.2.1.</span> <span class="toc-text">从当前工作目录和暂存区删除文件或目录。</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BB%85%E4%BB%8E%E6%9A%82%E5%AD%98%E5%8C%BA%E5%88%A0%E9%99%A4%E6%96%87%E4%BB%B6%E6%88%96%E7%9B%AE%E5%BD%95"><span class="toc-number">1.2.2.</span> <span class="toc-text">仅从暂存区删除文件或目录。</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%9B%B4%E6%8E%A5%E5%88%A0%E9%99%A4%E6%96%B9%E6%B3%95"><span class="toc-number">1.2.3.</span> <span class="toc-text">直接删除方法</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%BF%87%E6%BB%A4%E5%88%A0%E9%99%A4%E6%96%B9%E6%B3%95"><span class="toc-number">1.2.4.</span> <span class="toc-text">过滤删除方法</span></a></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%B8%80%E4%B8%AA%E5%AE%9E%E7%8E%B0%E6%96%B9%E6%B3%95-git-clone"><span class="toc-number">2.</span> <span class="toc-text">第一个实现方法 (git clone)</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A41%E5%9C%A8-github-%E4%B8%8A%E5%88%9B%E5%BB%BA%E4%B8%80%E4%B8%AA%E5%90%8D%E4%B8%BA-git_test-%E7%9A%84%E4%BB%93%E5%BA%93"><span class="toc-number">2.1.</span> <span class="toc-text">步骤1：在 GitHub
-上创建一个名为 git_test 的仓库</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A42%E8%BF%9B%E5%85%A5%E4%B8%80%E4%B8%AA%E6%96%87%E4%BB%B6%E5%A4%B9%E5%B9%B6%E4%BD%BF%E7%94%A8-git-clone"><span class="toc-number">2.2.</span> <span class="toc-text">步骤2：进入一个文件夹并使用
-git clone </span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A43%E6%97%A0%E9%9C%80%E8%BF%9C%E7%A8%8B%E8%BF%9E%E6%8E%A5%E8%87%AA%E5%8A%A8%E5%BB%BA%E7%AB%8B%E8%BF%9E%E6%8E%A5%E9%BB%98%E8%AE%A4%E6%98%AF-origin"><span class="toc-number">2.3.</span> <span class="toc-text">步骤3：无需远程连接，自动建立连接（默认是
-origin）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A44%E5%88%9B%E5%BB%BA%E6%B5%8B%E8%AF%95%E6%96%87%E4%BB%B6%E5%B9%B6%E6%8F%90%E4%BA%A4%E5%88%B0%E8%BF%9C%E7%A8%8B%E4%BB%93%E5%BA%93"><span class="toc-number">2.4.</span> <span class="toc-text">步骤4：创建测试文件并提交到远程仓库</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%BA%8C%E4%B8%AA%E5%AE%9E%E7%8E%B0%E6%96%B9%E6%B3%95-%E5%88%9D%E5%A7%8B%E5%8C%96%E6%9C%AC%E5%9C%B0%E4%BB%93%E5%BA%93-%E6%89%8B%E5%8A%A8%E6%B7%BB%E5%8A%A0%E8%BF%9E%E6%8E%A5"><span class="toc-number">3.</span> <span class="toc-text">第二个实现方法
-(初始化本地仓库 + 手动添加连接)</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A41%E5%9C%A8-github-%E4%B8%8A%E5%88%9B%E5%BB%BA%E4%B8%80%E4%B8%AA%E6%96%B0%E4%BB%93%E5%BA%93%E5%90%8C%E6%97%B6%E5%88%9D%E5%A7%8B%E5%8C%96%E6%9C%AC%E5%9C%B0%E4%BB%93%E5%BA%93"><span class="toc-number">3.1.</span> <span class="toc-text">步骤1：在
-GitHub 上创建一个新仓库，同时初始化本地仓库</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A42%E5%BB%BA%E7%AB%8B%E8%BF%9C%E7%A8%8B%E8%BF%9E%E6%8E%A5"><span class="toc-number">3.2.</span> <span class="toc-text">步骤2：建立远程连接</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8F%90%E9%97%AE%E6%AD%A4%E6%97%B6%E6%88%91%E4%BB%AC%E5%8F%AF%E4%BB%A5%E7%9B%B4%E6%8E%A5%E6%A0%B9%E6%8D%AE%E7%AC%AC%E4%B8%80%E4%B8%AA%E5%AE%9E%E7%8E%B0%E6%96%B9%E6%B3%95%E5%88%9B%E5%BB%BA%E6%B5%8B%E8%AF%95%E6%96%87%E4%BB%B6%E7%84%B6%E5%90%8E-git-addcommitpush-%E5%90%97"><span class="toc-number">3.3.</span> <span class="toc-text">提问：此时我们可以直接根据第一个实现方法创建测试文件，然后
-git add、commit、push 吗？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A7%A3%E5%86%B3%E6%96%B9%E6%A1%88"><span class="toc-number">3.4.</span> <span class="toc-text">解决方案：</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A43git-push"><span class="toc-number">3.5.</span> <span class="toc-text">步骤3：git push</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%BA%8C%E7%A7%8D%E6%96%B9%E6%B3%95%E7%9A%84%E7%AE%80%E5%8C%96"><span class="toc-number">4.</span> <span class="toc-text">第二种方法的简化</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A41%E5%88%9B%E5%BB%BA%E8%BF%9C%E7%A8%8B%E4%BB%93%E5%BA%93%E5%B9%B6%E5%88%9D%E5%A7%8B%E5%8C%96%E6%9C%AC%E5%9C%B0%E4%BB%93%E5%BA%93"><span class="toc-number">4.1.</span> <span class="toc-text">步骤1：创建远程仓库并初始化本地仓库</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A42%E6%89%8B%E5%8A%A8%E5%BB%BA%E7%AB%8B%E8%BF%9C%E7%A8%8B%E8%BF%9E%E6%8E%A5"><span class="toc-number">4.2.</span> <span class="toc-text">步骤2：手动建立远程连接</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A43%E6%8B%89%E5%8F%96git-pull%E8%BF%9C%E7%A8%8B%E4%BB%93%E5%BA%93%E7%9A%84%E5%88%9D%E5%A7%8B%E7%89%88%E6%9C%AC"><span class="toc-number">4.3.</span> <span class="toc-text">步骤3：拉取（git
-pull）远程仓库的初始版本</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A44%E5%88%9B%E5%BB%BA%E6%B5%8B%E8%AF%95%E6%96%87%E4%BB%B6%E5%90%8Egit-push-%E4%B8%8A%E4%BC%A0%E5%88%B0%E8%BF%9C%E7%A8%8B%E4%BB%93%E5%BA%93"><span class="toc-number">4.4.</span> <span class="toc-text">步骤4：创建测试文件后，git
-push 上传到远程仓库</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%80%BB%E7%BB%93"><span class="toc-number">5.</span> <span class="toc-text">总结</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item"><a class="thumbnail" href="/zh/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/" title="CS336 语言建模：Kernels 与 Triton（第 6 讲）"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" onerror="this.onerror=null;this.src='/zh/img/404.jpg'" alt="CS336 语言建模：Kernels 与 Triton（第 6 讲）"/></a><div class="content"><a class="title" href="/zh/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/" title="CS336 语言建模：Kernels 与 Triton（第 6 讲）">CS336 语言建模：Kernels 与 Triton（第 6 讲）</a><time datetime="2026-12-06T19:45:00.000Z" title="发表于 2026-12-06 14:45:00">2026-12-06</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/zh/2026/11/17/Deep-Learning/Diffusion-RL-From-Dual-Tower-To-FlowGRPO/" title="扩散模型怎么做强化学习：从 Cosmos3 的双塔讲到一轮 FlowGRPO"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/posts/Diffusion-RL-From-Dual-Tower-To-FlowGRPO/01-three-architectures.png" onerror="this.onerror=null;this.src='/zh/img/404.jpg'" alt="扩散模型怎么做强化学习：从 Cosmos3 的双塔讲到一轮 FlowGRPO"/></a><div class="content"><a class="title" href="/zh/2026/11/17/Deep-Learning/Diffusion-RL-From-Dual-Tower-To-FlowGRPO/" title="扩散模型怎么做强化学习：从 Cosmos3 的双塔讲到一轮 FlowGRPO">扩散模型怎么做强化学习：从 Cosmos3 的双塔讲到一轮 FlowGRPO</a><time datetime="2026-11-17T01:30:00.000Z" title="发表于 2026-11-16 20:30:00">2026-11-16</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/zh/2026/11/16/CS336/CS336-Lec5-GPUs/" title="CS336 语言建模：GPU（第 5 讲）"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20251214181527015.png" onerror="this.onerror=null;this.src='/zh/img/404.jpg'" alt="CS336 语言建模：GPU（第 5 讲）"/></a><div class="content"><a class="title" href="/zh/2026/11/16/CS336/CS336-Lec5-GPUs/" title="CS336 语言建模：GPU（第 5 讲）">CS336 语言建模：GPU（第 5 讲）</a><time datetime="2026-11-16T03:10:00.000Z" title="发表于 2026-11-15 22:10:00">2026-11-15</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/zh/2026/04/07/11711-Advanced-NLP/11711-Advanced-NLP-Parallelism-Scaling/" title="11-711 高级自然语言处理：并行与扩展"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20260126152238836.png" onerror="this.onerror=null;this.src='/zh/img/404.jpg'" alt="11-711 高级自然语言处理：并行与扩展"/></a><div class="content"><a class="title" href="/zh/2026/04/07/11711-Advanced-NLP/11711-Advanced-NLP-Parallelism-Scaling/" title="11-711 高级自然语言处理：并行与扩展">11-711 高级自然语言处理：并行与扩展</a><time datetime="2026-04-07T03:00:00.000Z" title="发表于 2026-04-06 23:00:00">2026-04-06</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/zh/2026/04/07/11711-Advanced-NLP/11711-Advanced-NLP-Quantization/" title="11-711 高级自然语言处理：量化"><img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/20260126152238836.png" onerror="this.onerror=null;this.src='/zh/img/404.jpg'" alt="11-711 高级自然语言处理：量化"/></a><div class="content"><a class="title" href="/zh/2026/04/07/11711-Advanced-NLP/11711-Advanced-NLP-Quantization/" title="11-711 高级自然语言处理：量化">11-711 高级自然语言处理：量化</a><time datetime="2026-04-07T02:00:00.000Z" title="发表于 2026-04-06 22:00:00">2026-04-06</time></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By Xiang Li</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.4.3</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><a id="to_comment" href="#post-comment" title="前往评论"><i class="fas fa-comments"></i></a><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/zh/js/utils.js"></script><script src="/zh/js/main.js"></script><div class="js-pjax"><script>(() => {
-  const loadMathjax = () => {
-    if (!window.MathJax) {
-      window.MathJax = {
-        tex: {
-          inlineMath: [['$', '$'], ['\\(', '\\)']],
-          tags: 'none',
-        },
-        chtml: {
-          scale: 1.1
-        },
-        options: {
-          enableMenu: true,
-          renderActions: {
-            findScript: [10, doc => {
-              for (const node of document.querySelectorAll('script[type^="math/tex"]')) {
-                const display = !!node.type.match(/; *mode=display/)
-                const math = new doc.options.MathItem(node.textContent, doc.inputJax[0], display)
-                const text = document.createTextNode('')
-                node.parentNode.replaceChild(text, node)
-                math.start = {node: text, delim: '', n: 0}
-                math.end = {node: text, delim: '', n: 0}
-                doc.math.push(math)
-              }
-            }, '']
-          }
-        }
-      }
+</div><div class="tags"><a href="/zh/tags/git/">Git</a></div><div class="line reaction"><button id="like">♡ 点赞</button><button id="share">复制链接 ↗</button></div><div class="next"><a href="/zh/2022/07/20/CPP/Important%20Points%20to%20Note%20in%20C++%20Basics/"><small>← 上一篇</small>Important Points to Note in C++ Basics</a><a href="/zh/2022/07/05/Tools/Git%20Introduction/"><small>下一篇 →</small>Git Introduction</a></div><section id="comments"><div class="line"><h2>评论</h2></div><div id="gitalk-container" data-key="2aac7297f21114b151c0fb0ae29cd5df" data-client="fb37ffde539166b338d8" data-issue=""></div></section></article><nav class="toc"><details class="toc-root" open><summary>本文目录</summary><div class="outline"></div></details><details open><summary>编程与工具</summary><a class="" href="/zh/2024/09/26/HUST-Labs/HUST%20Information%20System%20Security%20Lab3-Web%20Security/">HUST Information System Security Lab3-Web Security</a><a class="" href="/zh/2024/09/26/HUST-Labs/HUST%20Information%20System%20Security%20Lab2-System%20Security/">HUST Information System Security Lab2-System Security</a><a class="" href="/zh/2024/09/26/HUST-Labs/HUST%20Information%20System%20Security%20Lab1-Software%20Security/">HUST Information System Security Lab1-Software Security</a><a class="" href="/zh/2023/12/05/HUST-Labs/HUST%20Operating%20System%20Lab3:%20Memory%20Management/">HUST Operating System Lab3: Memory Management</a><a class="" href="/zh/2023/11/29/HUST-Labs/HUST%20Operating%20System%20Lab2:%20Process&amp;Thread%20Synchronization%20Mechanisms%20and%20Application%20Programming/">HUST Operating System Lab2: Process&amp;Thread Synchronization Mechanisms and Application Programming</a><a class="" href="/zh/2023/02/17/Tools/Campus%20Network%20Router%20Connection%20with%20Web%20Authentication/">Campus Network Router Connection with Web Authentication</a><a class="" href="/zh/2022/09/03/CPP/Qt/">Qt</a><a class="" href="/zh/2022/08/04/CPP/Stream%20Library%20and%20Input&amp;Output/">Stream Library and Input/Output</a><a class="" href="/zh/2022/08/04/CPP/Generic%20Programming%20and%20C++%20Standard%20Template%20Library%20(STL)/">Generic Programming and C++ Standard Template Library (STL)</a><a class="" href="/zh/2022/08/04/CPP/Templates%20and%20Data%20Organization/">Templates and Data Organization</a><a class="" href="/zh/2022/07/31/CPP/Polymorphism/">Polymorphism</a><a class="" href="/zh/2022/07/31/CPP/CPP%20Inheritance%20and%20Derivation/">CPP Inheritance and Derivation</a><a class="" href="/zh/2022/07/23/CPP/C++%20Arrays,%20Pointers%20and%20Strings/">C++ Arrays, Pointers and Strings</a><a class="" href="/zh/2022/07/21/CPP/C++%20Data%20Sharing%20and%20Protection/">C++ Data Sharing and Protection</a><a class="" href="/zh/2022/07/20/CPP/C++%20Classes%20and%20Objects/">C++ Classes and Objects</a><a class="" href="/zh/2022/07/20/CPP/C++%20Functions/">C++ Functions</a><a class="" href="/zh/2022/07/20/CPP/Important%20Points%20to%20Note%20in%20C++%20Basics/">Important Points to Note in C++ Basics</a><a class="active" href="/zh/2022/07/17/Tools/Git%20Remote%20Connection/">Git Remote Connection</a><a class="" href="/zh/2022/07/05/Tools/Git%20Introduction/">Git Introduction</a><a class="" href="/zh/2022/06/20/Tools/Makefile%20Introduction/">Makefile Introduction</a><a class="" href="/zh/2022/06/13/Tools/Computer%20Network%20Fundamentals/">Computer Network Fundamentals</a></details></nav></div></main><footer><section><a href="/zh/featured/">全部精选</a><a href="/zh/books/">书单</a><a href="/zh/List/music/">音乐</a><a href="/zh/guestbook/">留言板</a><a href="https://li-xiang.xyz/#about">关于 ↗</a></section><section class="last"><button id="up" hidden>↑ 回到顶部</button><span>Still learning. Still building.</span><span id="totals"></span><a href="/zh/feed.xml">RSS</a></section></footer></div>
 
-      const script = document.createElement('script')
-      script.src = 'https://cdn.jsdelivr.net/npm/mathjax/es5/tex-mml-chtml.min.js'
-      script.id = 'MathJax-script'
-      script.async = true
-      document.head.appendChild(script)
-    } else {
-      MathJax.startup.document.state(0)
-      MathJax.texReset()
-      MathJax.typesetPromise()
-    }
-  }
-
-  btf.addGlobalFn('encrypt', loadMathjax, 'mathjax')
-  window.pjax ? loadMathjax() : window.addEventListener('load', loadMathjax)
-})()</script><script>(() => {
-  const isShuoshuo = GLOBAL_CONFIG_SITE.pageType === 'shuoshuo'
-  const option = null
-
-  const commentCount = n => {
-    const isCommentCount = document.querySelector('#post-meta .gitalk-comment-count')
-    if (isCommentCount) {
-      isCommentCount.textContent= n
-    }
-  }
-
-  const initGitalk = (el, path) => {
-    if (isShuoshuo) {
-      window.shuoshuoComment.destroyGitalk = () => {
-        if (el.children.length) {
-          el.innerHTML = ''
-          el.classList.add('no-comment')
-        }
-      }
-    }
-
-    const gitalk = new Gitalk({
-      clientID: 'fb37ffde539166b338d8',
-      clientSecret: '00c01014243d312219aa68b6a2e22f7f19f4c8ef',
-      repo: 'blog-comments',
-      owner: 'XLOverflow',
-      admin: ['XLOverflow'],
-      updateCountCallback: commentCount,
-      ...option,
-      id: isShuoshuo ? path : (option && option.id) || 'd7f4d1077f70e69e7762a7ec40550cef'
-    })
-
-    gitalk.render('gitalk-container')
-  }
-
-  const loadGitalk = async(el, path) => {
-    if (typeof Gitalk === 'function') initGitalk(el, path)
-    else {
-      await btf.getCSS('https://cdn.jsdelivr.net/npm/gitalk/dist/gitalk.min.css')
-      await btf.getScript('https://cdn.jsdelivr.net/npm/gitalk/dist/gitalk.min.js')
-      initGitalk(el, path)
-    }
-  }
-
-  if (isShuoshuo) {
-    'Gitalk' === 'Gitalk'
-      ? window.shuoshuoComment = { loadComment: loadGitalk }
-      : window.loadOtherComment = loadGitalk
-    return
-  }
-
-  if ('Gitalk' === 'Gitalk' || !true) {
-    if (true) btf.loadComment(document.getElementById('gitalk-container'), loadGitalk)
-    else loadGitalk()
-  } else {
-    window.loadOtherComment = loadGitalk
-  }
-})()</script></div><script defer src="/music/playlist.js"></script><script defer src="/js/site-widgets.js?v=align3"></script><script id="canvas_nest" defer="defer" color="0,0,255" opacity="0.7" zIndex="-1" count="99" mobile="false" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/dist/canvas-nest.min.js"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aplayer/dist/APlayer.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/aplayer/dist/APlayer.min.js"></script><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/metingjs/dist/Meting.min.js"></script><script>(() => {
-  const destroyAplayer = () => {
-    if (window.aplayers) {
-      for (let i = 0; i < window.aplayers.length; i++) {
-        if (!window.aplayers[i].options.fixed) {
-          window.aplayers[i].destroy()
-        }
-      }
-    }
-  }
-
-  const runMetingJS = () => {
-    typeof loadMeting === 'function' && document.getElementsByClassName('aplayer').length && loadMeting()
-  }
-
-  btf.addGlobalFn('pjaxSend', destroyAplayer, 'destroyAplayer')
-  btf.addGlobalFn('pjaxComplete', loadMeting, 'runMetingJS')
-})()</script><script src="https://cdn.jsdelivr.net/npm/pjax/pjax.min.js"></script><script>(() => {
-  const pjaxSelectors = ["head > title","#config-diff","#body-wrap","#rightside-config-hide","#rightside-config-show",".js-pjax"]
-
-  window.pjax = new Pjax({
-    elements: 'a:not([target="_blank"])',
-    selectors: pjaxSelectors,
-    cacheBust: false,
-    analytics: false,
-    scrollRestoration: false
-  })
-
-  const triggerPjaxFn = (val) => {
-    if (!val) return
-    Object.values(val).forEach(fn => fn())
-  }
-
-  document.addEventListener('pjax:send', () => {
-    // removeEventListener
-    btf.removeGlobalFnEvent('pjaxSendOnce')
-    btf.removeGlobalFnEvent('themeChange')
-
-    // reset readmode
-    const $bodyClassList = document.body.classList
-    if ($bodyClassList.contains('read-mode')) $bodyClassList.remove('read-mode')
-
-    triggerPjaxFn(window.globalFn.pjaxSend)
-  })
-
-  document.addEventListener('pjax:complete', () => {
-    btf.removeGlobalFnEvent('pjaxCompleteOnce')
-    document.querySelectorAll('script[data-pjax]').forEach(item => {
-      const newScript = document.createElement('script')
-      const content = item.text || item.textContent || item.innerHTML || ""
-      Array.from(item.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value))
-      newScript.appendChild(document.createTextNode(content))
-      item.parentNode.replaceChild(newScript, item)
-    })
-
-    triggerPjaxFn(window.globalFn.pjaxComplete)
-  })
-
-  document.addEventListener('pjax:error', e => {
-    if (e.request.status === 404) {
-      const usePjax = true
-      false
-        ? (usePjax ? pjax.loadUrl('/zh/404.html') : window.location.href = '/zh/404.html')
-        : window.location.href = e.request.responseURL
-    }
-  })
-})()</script><script async data-pjax src="data:text/javascript,"></script></div></body></html>
+<dialog id="search"><div class="line"><input id="q" type="search" placeholder="搜索中英文正文、专题和标签"><button data-close>Esc</button></div><div id="results"></div></dialog>
+<dialog id="ask"><div class="line"><strong>问博客</strong><button data-close>✕</button></div><p class="hint">基于已发表文章回答，问题和相关文章片段会发送给模型服务。</p><div class="examples"><button>TinyKV 如何用 Raft 复制日志？</button><button>Triton 如何实现 softmax？</button></div><div id="answers" aria-live="polite"></div><form id="askForm"><input name="question" required minlength="3" maxlength="500" placeholder="输入你的问题"><button class="solid">提问</button></form></dialog>
+<dialog id="zoom"><button data-close>✕</button><img alt=""></dialog></body></html>
