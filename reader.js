@@ -3,6 +3,83 @@ function weekIndex(now=new Date()){
   const {year,month,day}=Object.fromEntries(parts.map(p=>[p.type,p.value]))
   return Math.floor((Date.UTC(year,month-1,day)-Date.UTC(1970,0,5))/604800000)
 }
+// Keep the old point-and-line effect entirely outside the reading column.
+function marginLines(signal){
+ const wrap=document.querySelector('.wrap')
+ const enabled=matchMedia('(min-width: 1024px) and (prefers-reduced-motion: no-preference)')
+ const sides=[0,1].map(right=>{
+  const canvas=document.createElement('canvas')
+  canvas.className='margin-lines'
+  canvas.style[right?'right':'left']='0'
+  canvas.setAttribute('aria-hidden','true')
+  document.body.append(canvas)
+  return {right,canvas,ctx:canvas.getContext('2d')}
+ })
+ let width,height,frame,previous=0,cursor
+ function draw(now){
+  frame=requestAnimationFrame(draw)
+  if(now-previous<40)return
+  const dt=Math.min(0.09,(now-previous)/1000)
+  previous=now
+  for(const {right,ctx,points} of sides){
+   ctx.clearRect(0,0,width,height)
+   ctx.strokeStyle=ctx.fillStyle=document.body.classList.contains('dark')?'#86bdff':'#225f95'
+   ctx.lineWidth=0.85
+   const mouse=cursor&&{x:cursor.x-(right?document.documentElement.clientWidth-width:0),y:cursor.y}
+   function connect(a,b,r,opacity){
+    const dist=Math.hypot(a.x-b.x,a.y-b.y)
+    if(dist>=r)return
+    ctx.globalAlpha=opacity*(1-dist/r)
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()
+   }
+   for(let i=0;i<points.length;i++){
+    const p=points[i]
+    p.x+=p.dx*dt;p.y+=p.dy*dt
+    if(p.x<0||p.x>width)p.dx*=-1
+    if(p.y<0||p.y>height)p.dy*=-1
+    ctx.globalAlpha=.4
+    ctx.beginPath();ctx.arc(p.x,p.y,1.3,0,Math.PI*2);ctx.fill()
+    for(let j=0;j<i;j++)connect(p,points[j],116,.34)
+    if(mouse)connect(p,mouse,150,.64)
+   }
+  }
+ }
+ function resize(){
+  cancelAnimationFrame(frame)
+  width=Math.min(360,Math.floor(wrap.getBoundingClientRect().left)-12)
+  height=innerHeight
+  const active=enabled.matches&&!document.hidden&&width>=36&&document.body.dataset.layout!=='focus'
+  for(const side of sides){
+   side.canvas.hidden=!active
+   if(!active)continue
+   const scale=Math.min(2,devicePixelRatio)
+   side.canvas.width=width*scale;side.canvas.height=height*scale
+   side.canvas.style.width=width+'px';side.canvas.style.height=height+'px'
+   side.ctx.scale(scale,scale)
+   const count=Math.min(80,Math.ceil(height/45+width*height/8200))
+   side.points=Array.from({length:count},(_,i)=>({
+    x:Math.random()*width,y:(i+Math.random())*height/count,
+    dx:Math.random()*12-6,dy:Math.random()*16-8
+   }))
+  }
+  if(active)frame=requestAnimationFrame(draw)
+ }
+ let columnWidth
+ const observer=new ResizeObserver(([entry])=>{
+  if(columnWidth!==entry.contentRect.width){columnWidth=entry.contentRect.width;resize()}
+ })
+ const layout=new MutationObserver(resize)
+ layout.observe(document.body,{attributes:true,attributeFilter:['data-layout']})
+ observer.observe(wrap)
+ addEventListener('resize',resize,{signal})
+ enabled.addEventListener('change',resize,{signal})
+ document.addEventListener('visibilitychange',resize,{signal})
+ document.addEventListener('pointermove',e=>{cursor={x:e.clientX,y:e.clientY}},{passive:true,signal})
+ document.documentElement.addEventListener('pointerleave',()=>{cursor=null},{signal})
+ signal.addEventListener('abort',()=>{observer.disconnect();layout.disconnect();cancelAnimationFrame(frame);sides.forEach(s=>s.canvas.remove())})
+ resize()
+}
+
 function mountPage(){
  const apiRoot=document.body.dataset.api||'/api'
  window.renderedPath=location.pathname
@@ -303,6 +380,7 @@ if(articleNode){
 
  apply()
 }
+marginLines(signal)
 function progress(){
  $('#up').hidden=scrollY<500
  $('#progress').style.width=(id?Math.min(100,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)*100):0)+'%'

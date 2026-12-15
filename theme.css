@@ -73,8 +73,10 @@ header{height:78px;justify-content:flex-start;gap:46px}
 .cloud a,.pager a{color:var(--soft)}
 .cloud a:hover,.years a:hover,.pager [aria-current],.reaction [aria-pressed=true]{color:var(--accent);background:var(--tint)}
 .pager{margin:24px auto}
-.tags{margin:30px 0 20px;gap:6px}
-.tags a{font-size:12px;background:var(--tint);border:0}
+.tags{margin:30px 0 20px;gap:5px 16px}
+.article-body + .tags a{font-size:13px;color:var(--quiet);border:0;background:transparent;padding:4px 0}
+.tags a::before{content:'#';color:var(--accent);margin-right:2px}
+.article-body + .tags a:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .next a{max-width:46%;font-size:15px}
 .next a:last-child{margin-left:auto;text-align:right}
 #comments{margin:45px 0;border-top:1px solid var(--line);padding-top:24px}
@@ -111,7 +113,7 @@ textarea,.message input,#bookfilter,#ask input{line-height:1.6;font-family:inher
 .music button{width:32px;height:32px;text-align:center}
 footer{display:block;padding-bottom:82px}
 footer section{display:flex;gap:10px 20px;flex-wrap:wrap;margin:10px 0}
-footer .last{justify-content:space-between;margin-top:24px;font:12px/1.6 var(--mono)}
+footer .last{align-items:baseline;margin:0;font:12px/1.6 var(--mono)}
 @media(max-width:950px){header{gap:22px}.library{grid-template-columns:180px minmax(0,1fr);gap:20px}.side{padding-right:10px}.read{grid-template-columns:minmax(0,1fr) 185px;gap:28px}.postrow{grid-template-columns:48px 90px minmax(0,1fr)}.postrow small{display:none}.featured{padding:20px}.shelves{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){
  .wrap{width:90%}header{flex-wrap:wrap;height:auto;padding:16px 0 0;gap:12px}.tools{gap:14px}.primary{order:3;width:100%;justify-content:space-between;font-size:14px;gap:6px;padding-bottom:12px}.more>div{left:auto;right:0}.library{display:block;margin-top:22px}.side{display:flex;overflow-x:auto;white-space:nowrap;padding:0 0 12px;margin-bottom:10px;border:none;gap:8px}.side h2,.side #stats{display:none}.side a{padding:6px 10px;border:1px solid var(--line);font-size:13px}.featured{display:flex;flex-direction:column-reverse;align-items:stretch;padding:17px;gap:14px}.featured .plate{aspect-ratio:1.9;object-fit:contain}.featured span{margin-top:9px}.compact{display:block}.compact img{display:none}.picks{grid-template-columns:1fr;gap:15px;margin:18px 0 26px}.tile{display:grid;grid-template-columns:30% 1fr;align-items:center;gap:2px 13px}.tile .plate{grid-row:1/3;aspect-ratio:1.45}.tile small{margin:0;font-size:11px}.tile b{font-size:15px;line-height:1.35}.postrow{display:grid;grid-template-columns:auto 1fr;gap:5px 12px}.postrow b{grid-column:1/-1}.postrow time{min-width:0}.shelves{grid-template-columns:1fr 1fr;gap:24px 14px}.shelves h3{font-size:16px}.shelves small{font-size:12px}.read{display:block}.read h1{font-size:31px}.page-title{font-size:28px;margin:22px 0}.article-body{font-size:16px}.article-body figure{margin:16px 0}.music span{max-width:70px}.ask{font-size:13px;right:12px;bottom:13px}.music{left:12px;bottom:12px}.photos{grid-template-columns:repeat(2,minmax(0,1fr))}.photos img{height:110px}.article-body iframe[src$=".pdf"]{height:390px}.years{gap:6px}.years a{font-size:12px;padding:5px 8px}
@@ -405,3 +407,9 @@ body[data-layout=focus] #editFormat{border:0;padding-top:6px}
 :is(.latest-list,.remainder) time{white-space:nowrap}
 @media(max-width:1030px){:is(.latest-list,.remainder) .postrow{grid-template-columns:85px 106px minmax(0,1fr)}}
 @media(max-width:760px){:is(.latest-list,.remainder) .postrow{grid-template-columns:80px minmax(0,1fr)}.collection .week-title h2{font-size:13px}.collection .week-title{gap:7px}.browse button{min-height:40px}}
+
+footer .last>span:first-child{margin-right:auto}
+.margin-lines{position:fixed;top:0;pointer-events:none;mask-image:linear-gradient(transparent,black 15%,black 85%,transparent)}
+body[data-layout=focus] .margin-lines{display:none}
+@media(max-width:640px){footer .last>span:first-child{flex-basis:100%}footer .last #totals{margin-right:auto}}
+@media print{.margin-lines{display:none}}
