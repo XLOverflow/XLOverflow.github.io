@@ -1,0 +1,189 @@
+<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="canonical" href="https://blog.li-xiang.xyz/zh/2026/12/18/AI-Agent/Multi-Agent-Without-Role-Play/"><link rel="alternate" type="application/rss+xml" title="Xiang Li" href="/zh/feed.xml"><meta name="referrer" content="no-referrer"><link rel="icon" href="/icon.svg"><link rel="alternate" hreflang="en" href="/2026/12/18/AI-Agent/Multi-Agent-Without-Role-Play/"><title>【转载】去掉角色扮演后，多 Agent 到底在解决什么问题？ · Xiang Li</title><link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/theme.css"><script src="/math-config.js" defer></script><script src="/playlist.js" defer></script><script src="/listen.js" defer></script><script src="/reader.js" defer></script></head>
+<body data-id="24938239447118" data-api="https://api.li-xiang.xyz"><div id="progress"></div><div class="wrap">
+<header><a class="brand" href="/zh/"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"  fill="currentColor"><defs><mask id="eyes" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><g fill="white"><g transform="rotate(-9 32 32)"><path d="M5 36C6 27 14 12 26 8C37 4 47 7 50 19C52 27 59 28 60 36C61 42 54 46 46 47L50 52C54 58 48 61 43 58L33 48H25L19 56C14 62 7 60 10 53L14 46Q3 45 5 36Z"/><g fill="black"><ellipse cx="31" cy="27" rx="5.8" ry="8"/><ellipse cx="45" cy="26" rx="5" ry="7.3"/></g><ellipse cx="33" cy="27" rx="2.4" ry="4"/><ellipse cx="47" cy="26" rx="2.1" ry="3.7"/></g></g></mask></defs><path mask="url(#eyes)" d="M0 0H64V64H0Z"/></svg> Xiang Li</a><nav class="primary"><a href="/zh/">首页</a><a href="/zh/archives/">归档</a><a href="/zh/categories/">分类</a><a href="/zh/tags/">标签</a><details class="more"><summary>更多 ⌄</summary><div><a href="/zh/featured/">全部精选</a><a href="/zh/books/">书单</a><a href="/zh/List/music/">音乐</a><a href="/zh/guestbook/">留言板</a><a href="https://li-xiang.xyz/#about">关于 ↗</a><a href="https://li-xiang.xyz/">个人主页 ↗</a></div></details></nav>
+<div class="tools"><div id="audio-slot"></div><button class="ask" id="openAsk" aria-label="问博客"><span aria-hidden="true">✦</span> 问博客</button><button id="find" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><kbd>⌘ K</kbd></button><a href="/2026/12/18/AI-Agent/Multi-Agent-Without-Role-Play/">EN</a><select id="mode" aria-label="切换主题"><option value="auto">◐ 自动</option><option value="light">☀ 浅色</option><option value="dark">☾ 深色</option></select></div></header>
+<main><div class="crumb"><a href="/zh/">首页</a> / <a href="/zh/topics/agents/">智能体工程</a></div><div class="read"><article data-writing="{&quot;title&quot;:&quot;【转载】去掉角色扮演后，多 Agent 到底在解决什么问题？&quot;,&quot;date&quot;:&quot;2026-12-18&quot;,&quot;lang&quot;:&quot;zh&quot;,&quot;kind&quot;:&quot;note&quot;,&quot;topic&quot;:&quot;agents&quot;,&quot;categories&quot;:[&quot;AI Agent&quot;],&quot;tags&quot;:[&quot;AI 智能体&quot;,&quot;Multi-Agent&quot;,&quot;Repost&quot;,&quot;多 Agent&quot;,&quot;转载&quot;],&quot;series&quot;:null,&quot;order&quot;:99,&quot;featured&quot;:false,&quot;featured_main&quot;:false,&quot;pinned&quot;:false,&quot;toc&quot;:true,&quot;toc_depth&quot;:2,&quot;typography&quot;:&quot;standard&quot;,&quot;numbered&quot;:&quot;auto&quot;,&quot;comments&quot;:true,&quot;technical&quot;:true}"><h1>【转载】去掉角色扮演后，多 Agent 到底在解决什么问题？</h1><div class="reader-bar"><div class="meta"><time>2026-12-18</time><span>23 min</span><span id="views"></span><a href="#comments">评论 ↓</a></div><details class="reader-settings"><summary>阅读设置 <span> Aa</span></summary><div class="reader-controls"><div role="group" aria-label="阅读布局"><button data-layout="standard">标准</button><button data-layout="wide">宽屏</button><button data-layout="focus">专注</button></div><div class="type-size"><button id="smaller" aria-label="减小字号">A−</button><button id="normal" aria-label="恢复字号">17</button><button id="larger" aria-label="增大字号">A+</button></div></div></details></div><div class="chapter-tools"><details class="only-mobile"><summary>本文目录</summary><div class="outline"></div></details><details class="only-mobile sequence"><summary>同专题文章</summary><a class="active" href="/zh/2026/12/18/AI-Agent/Multi-Agent-Without-Role-Play/">【转载】去掉角色扮演后，多 Agent 到底在解决什么问题？</a><a class="" href="/zh/2026/03/10/AI-Agent/AI-Agent-Engineering-Design-Curated-Reading-List/">AI Agent 工程设计精选文章</a><a class="" href="/zh/2026/01/12/Personal/Deconstructing%20Agentic%20Coding%20with%20First%20Principles:%20From%20Theory%20to%20Practice/">用第一性原理拆解 Agentic Coding：从理论到实操</a></details></div><div class="article-body"><blockquote>
+<p><strong>转载说明</strong>：本文作者为<strong>刘博非</strong>，经作者同意转载，内容保持原样。原文链接：<a href="https://my.feishu.cn/wiki/DQ1awMBkDiVW1Qkb4LHcgty5nfd">去掉角色扮演后，多 Agent 到底在解决什么问题？</a></p>
+</blockquote>
+<p>过去一年，关于“多 Agent（Multi-Agent）”的讨论，在开发者圈子里一直挺分裂的。</p>
+<p>一边，各种新概念和框架层出不穷：给 Agent 起名字、配头像、写人设，拉进一个群聊里，照着人类公司的架构拆出“产品经理、架构师、开发、测试”，让它们每天在群里发消息、开会、评审、交活。演示做得很热闹。</p>
+<p>另一边，每天都在重度用 Coding Agent 写代码的一线工程师，却越来越怀疑：<strong>折腾这么一大套，到底是在帮我提效率，还是在凭空制造麻烦？</strong></p>
+<p>做产品、做技术，最怕一上来就追概念、堆形式，反而把最根本的问题跳过去了。</p>
+<p>今天不妨先把所有花哨的包装拿掉，回到工程常识，回到分布式系统和系统演化的底层逻辑，把这件事想清楚：<strong>当我们说“多个 Agent 一起干活”的时候，我们真正要突破的瓶颈到底是什么？</strong></p>
+<p>先把结论放在前面：<strong>多 Agent 真正要解决的，不是角色分工，而是并行 Session 之间的上下文共享、因果一致性和可追溯性。</strong></p>
+<h2 id="一聊天框确实不够用但把人类公司搬进-ai-也不是解法">一、聊天框确实不够用，但把“人类公司”搬进 AI 也不是解法</h2>
+<p>先说一个我自己每天都会碰到的瓶颈：现在绝大多数 AI 工具的主界面，还是一个从上往下滚的聊天框。</p>
+<p>任务简单时，一问一答挺顺手。但只要手头的事情稍微复杂一点——比如一边重构一个核心模块，一边补测试，中途还得顺手查个 bug，或者想同时试两种实现思路看看哪种更干净——单线程聊天框很快就会乱掉。所有支线都堆在一条时间线里，上下文越滚越脏；想并行推进，最后只能自己在终端里开五六个 tab，人肉在窗口之间切来切去、复制粘贴。</p>
+<p>走到这一步，很多人很自然会想到：“一个 Agent 聊不过来，那就多建几个，像人类公司一样分工协作吧。”</p>
+<p>听着挺顺理成章，但只要稍微冷静下来算一笔效率账，就会发现这种靠“多重人格 + 文本消息传话”的范式，从早期模仿软件公司的框架走到今天，哪怕底层模型变强了很多，本质上的硬伤依然没变：</p>
+<ul>
+<li><strong>第一，它把人类组织的低效照搬了进去。</strong> 带过团队的人都清楚，角色一多、边界一细，天然就会冒出推诿和空转沟通——流程越来越多，真正落地的进展却越来越少。把人类社会的管理成本复制到 AI 里，本身就不划算。</li>
+<li><strong>第二，它恰恰浪费了大模型最大的长板。</strong> 人类之所以需要开周会、写日报、发即时消息互相转述，是因为人脑的吞吐带宽太窄，没法在几秒内读完几十万字的原始记录。但大模型强在 <strong>Long Context</strong>（超长上下文），几秒钟就能通读数百 K 的内容。逼着两个大模型像人一样用三两句话来回转述，相当于给超算接了一根拨号猫。</li>
+<li><strong>第三，它违背了分布式系统的基本常识。</strong> 连人类组织都知道，光靠开会聊天效率极低，真正撑起协作的是共享文档和知识库。在同一个可寻址的地址空间里，<strong>Shared Memory</strong>（共享内存）的带宽和延迟通常远好于 <strong>Message Passing</strong>（消息传递）；只有在跨节点、共享内存够不到的地方，工程师才不得不退而求其次用消息传递——不是因为消息传递更快，而是因为共享内存伸不过去。</li>
+</ul>
+<p>想明白这三点之后，我对“拟人化多 Agent”基本就祛魅了。它本质上是在拿人类社会的协作习惯，硬套大模型的底层能力。</p>
+<p>不过话说回来，否定了“让 Agent 演戏开会”，不代表单线程聊天框就够用了。并行协作的需求其实早就出现了，只是它长出来的样子，和群聊完全不同。</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/posts/multi-agent-without-role-play/fig-1.png" alt="图 1：三种多任务协作范式对比——从单线程线性 Chat、拟人化群聊，到图式 session2session" loading="lazy">
+<figcaption>图 1：三种多任务协作范式对比——从单线程线性 Chat、拟人化群聊，到图式 session2session</figcaption>
+</figure>
+<h2 id="二回到一线现场为什么会自然走到-session2session">二、回到一线现场：为什么会自然走到 session2session</h2>
+<p>先放下所有宏大的多 Agent 理论，只看过去一年一线开发者真实使用 Coding Agent 的方式，有三个变化几乎是自然而然发生的：</p>
+<ol type="1">
+<li><strong>同时运行的 Agent 越来越多；</strong></li>
+<li><strong>单个 Session 存续的时间越来越长；</strong></li>
+<li><strong>人离开电脑之后，依然在后台工作的 Agent 越来越多。</strong></li>
+</ol>
+<p>这些变化不是哪个框架推出来的。只要你正常用本地 Coding Agent 写上一段时间代码，电脑上不知不觉就会同时开着四五个并行的 Session，各自守着自己的上下文、工作目录和手头正在攻克的问题。</p>
+<p>用到这个阶段，你很快就会碰上一个极其朴素、绕不开的工程需求：</p>
+<blockquote>
+<p><strong>能不能让这个 Session 直接去找另一个 Session 问点事情，或者把一件事交过去接着做？</strong></p>
+</blockquote>
+<p>也就是 <strong><code>session2session</code>。</strong></p>
+<p>到这一步为止，根本用不到名字、头像、岗位或者聊天群。把那些外壳全剥掉，桌面上只剩几个黑框终端，你依然需要 Session 之间能互相读取、衔接。</p>
+<p>真正难的问题在后面：当并行的 Session 从三五个变成十几个，探索分支越分越多，人脑已经记不住谁依赖谁的时候，再往上一层，该用什么抽象来管？</p>
+<p>顺着直觉，很容易又滑回“给每个 Session 起个名字、贴个角色标签”的老路。</p>
+<p>但如果回头看看计算机工程这几十年是怎么管理高并发的，思路其实完全不一样：操作系统同时管成百上千个进程，没有给进程写人设；构建系统管几千个编译目标，靠的也不是建群沟通。真正扛得住复杂度的东西，翻来覆去还是那几样：<strong>有向无环图（DAG）、因果依赖（Causal Dependency）、版本快照（Version Snapshot）、锁（Lock）、结构化日志（Structured Logs）</strong>。</p>
+<p>举个很常见的场景：十几个 Session 趁你离开电脑跑了一整晚，第二天早上回来，你发现最前面的一条设计前提需要改。这时候知道“谁是前端 Agent、谁是后端 Agent”没什么用；真正救命的，是一张标清楚依赖关系的图——它能直接告诉你，哪几个下游结论因为前提变了已经作废、必须重跑，哪几个独立分支压根没受影响、不用浪费时间重来。</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/posts/multi-agent-without-role-play/fig-2.png" alt="图 2：从一线终端自然长出的 session2session 与并发抽象——当并发扩展到 10+ Session，扛住复杂度的不是岗位表，而是 DAG、因果依赖、版本快照、锁与结构化日志" loading="lazy">
+<figcaption>图 2：从一线终端自然长出的 session2session 与并发抽象——当并发扩展到 10+ Session，扛住复杂度的不是岗位表，而是 DAG、因果依赖、版本快照、锁与结构化日志</figcaption>
+</figure>
+<h2 id="三当-token-足够充裕失控正在变成运行代码">三、当 Token 足够充裕：《失控》正在变成运行代码</h2>
+<p>前面做的是“减法”，帮我们看清协作的最小底座；</p>
+<p>接下来看看“加法”——当算力和 Token 不再紧巴巴，不再需要每一轮对话都精打细算时，一线重度实践者已经把协作空间的上限推到了什么位置？</p>
+<p>过去只在控制论、博弈论、组织行为学里读到的经典机制，现在不少人已经直接写成可运行的 Agent 工作流：<strong>狗粮循环（Dogfooding Loop）</strong>（自开发、自使用、自挑错、自修复）、<strong>盲测（Blind Testing）</strong>（另开一群不知情的 Agent 去挑刺）、<strong>双生机制（Twin Agents）</strong>（一个干活、一个专职找茬）、<strong>新鲜上下文（Fresh Context）</strong>（引入没有历史包袱的新视角重审全局），以及<strong>看门狗（Watchdog）</strong>（专盯卡死和跑偏）、<strong>确定性门禁（Deterministic Gate）</strong>这些底线控制，再到把强模型、快模型、便宜模型混编的<strong>异构协作（Heterogeneous Collaboration）</strong>。</p>
+<p>但真把这些机制组合起来跑，很快就会撞上<strong>四堵实打实的工程墙</strong>。而恰恰是这四堵墙，勾勒出了下一代 Agent 编排范式的真实轮廓。</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/posts/multi-agent-without-role-play/fig-3.png" alt="图 3：Token 充裕时的 7 种涌现机制与 4 堵工程墙——组合运转后撞出的四道瓶颈，共同勾勒出下一代 Agent 编排范式的真实轮廓" loading="lazy">
+<figcaption>图 3：Token 充裕时的 7 种涌现机制与 4 堵工程墙——组合运转后撞出的四道瓶颈，共同勾勒出下一代 Agent 编排范式的真实轮廓</figcaption>
+</figure>
+<h3 id="共享内存和新鲜上下文怎么兼得">“共享内存”和“新鲜上下文”怎么兼得？</h3>
+<p>前面说过，能共享内存就别来回传话。但实战同样证明：<strong>盲测、双生挑刺、新鲜上下文，靠的恰恰是“上下文隔离”。</strong></p>
+<p>原因很简单：如果评审者和写代码的人共享同一段几万字的对话历史，前者很容易被后者的推理惯性带着走，当局者迷，很难跳出来发现盲区。另一方面，从 LLM 的运行机制出发，把五个并行分支的全量 token 硬塞进一个超大上下文窗口，既会稀释注意力，也会破坏服务端的 KV Cache 前缀命中，速度和成本都会立刻恶化。</p>
+<p>这两点看似矛盾，其实指向的是同一种解法——<strong>混合记忆模型（Hybrid Memory Model）</strong>：</p>
+<ul>
+<li>在严格的线性因果链上，共享“热内存”（Hot Memory）：下游直接通过 <code>fork</code> 或 <code>append</code> 继承上游的原生 Session 前缀，复用服务端 KV Cache。细节不丢，重复预填充的计算开销也大幅省下来；</li>
+<li>在并行分支或需要独立视角的节点之间，保持执行隔离，但开放“共享只读内存”（Shared Read-Only Memory）：上游不用靠一段容易失真的口头总结去传话，而是把完整的原始 Session 留在原地；下游默认只拿到一张很轻量的结论卡片，需要求证细节、核对日志或挑刺时，再按需渐进式地穿透读取上游的原始事件索引和片段。</li>
+</ul>
+<p>这样一来，既避免了“群聊传话”的信息坍缩（Information Collapse），又保住了盲测和并行探索所需的独立视角，也顺应了服务端 KV Cache 的物理规律。</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/posts/multi-agent-without-role-play/fig-4.png" alt="图 4：混合记忆模型——线性因果链复用热内存（KV Cache），并行/跨执行器通过 L0→L1→L2 渐进穿透共享只读内存" loading="lazy">
+<figcaption>图 4：混合记忆模型——线性因果链复用热内存（KV Cache），并行/跨执行器通过 L0→L1→L2 渐进穿透共享只读内存</figcaption>
+</figure>
+<h3 id="并行之后的因果漂移causal-drift">并行之后的“因果漂移”（Causal Drift）</h3>
+<p>在线性聊天里，时间顺序天然就是因果顺序。可一旦多个 Session 并行运转、彼此读取、甚至由看门狗和子任务自动推进，“因果”就开始漂移。</p>
+<p>很常见的一种情况是：分支 A 正在基于分支 B 的第 1 版结论写实现，中途人类或审查节点改了 B 的前提。如果没有显式的依赖版本校验，A 跑完后会自信地交出一份建立在过期前提上的“完成结果”——如果下游还接了狗粮循环（Dogfooding Loop）或自动推进，错误就会一路放大。</p>
+<p>因此，一旦离开单线程聊天，<strong>依赖图就不再是画出来给人看的流程图，而是保证并发一致性的因果骨架</strong>：记录每次执行依赖的上游版本快照，上游一变，精确地把受影响的下游标为过期（<code>stale</code>），无关分支保持完好，有问题的节点绝不放行。</p>
+<h3 id="离席运行时的人类主权human-sovereignty和确定性门禁">离席运行时的“人类主权”（Human Sovereignty）和确定性门禁</h3>
+<p>当 Agent 在你离开电脑后继续推进任务，人的管理方式必须从“逐步审批”退回到“稀疏控点”。</p>
+<p>你不可能盯着每一条 shell 命令点确认，但你也不能接受：睡一觉醒来，某个自动规划器为了“图省事”，顺手把你反复强调的接口约束或安全边界给改写了。</p>
+<p>这就是<strong>确定性门禁</strong>的意义。有些约束不能靠 Prompt 跟模型商量，必须在运行时层面做成硬不变量（Hard Invariant）：人类在关键节点落下的锁，规划器无权静默改写；Agent 自主派生子任务必须有硬额度上限，防止失控死循环；需要人拍板的分歧，必须能挂起等待人工介入，而不是自己编一个答案硬往下跑。</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/posts/multi-agent-without-role-play/fig-5.png" alt="图 5：因果一致性与人类主权——依赖图精确界定最小重算边界，原子快照校验与确定性硬门禁守住并发与离席底线" loading="lazy">
+<figcaption>图 5：因果一致性与人类主权——依赖图精确界定最小重算边界，原子快照校验与确定性硬门禁守住并发与离席底线</figcaption>
+</figure>
+<h3 id="最隐蔽的陷阱苦涩的教训the-bitter-lesson">最隐蔽的陷阱——苦涩的教训（The Bitter Lesson）</h3>
+<p>看到这里，很多人可能会想：“那把狗粮循环、双生审查、盲测、看门狗、无进展熔断（No-progress Circuit Breaker）全都封装进一个大而全的多 Agent 框架，不就完美了吗？”</p>
+<p>恰恰相反，这是多 Agent 领域最容易踩中的坑。</p>
+<p>Rich Sutton 在 <strong><em>The Bitter Lesson（苦涩的教训）</em></strong> 里提醒过整个 AI 界：凡是依赖人类手工编码的固定先验和复杂流程，短期内或许管用，但只要底层算力和模型能力再往前跨一代，这些精心雕琢的手工设计就会迅速贬值，甚至变成累赘。</p>
+<p>今天一个复杂重构，可能需要三个 Agent 并行探索、两个异构模型交叉 Review、再跑一轮盲测；半年后，新一代基础模型可能用单个 Session 一次就能写对。如果你的编排系统把“固定角色”或“固定三步审查流水线”写死在代码里，模型越强，你付出的<strong>协调税（Coordination Tax）</strong>——通信开销、重复上下文加载、同步等待、拆图带来的割裂感——反而越显荒谬。</p>
+<h2 id="四个体模型这么卷编排层还有没有长期价值">四、个体模型这么卷，编排层还有没有长期价值？</h2>
+<p>写到这里，其实绕不开一个更根本的拷问：如果手工编排的流程早晚会被更强的单模型吃掉，那做编排层还有意义吗？会不会只是在给单模型打过渡补丁？</p>
+<p>这个问题必须诚实面对。可以把整个系统的智能拆成两层来算账：</p>
+<ul>
+<li><strong>内生智能（Individual Intelligence）</strong>：底层基础模型、推理能力、工具调用、单次长上下文处理能力，乃至于最适配自家基模的单体 Agent CLI。这一层由各大模型厂商重兵投入，演进速度极快，普通开发者去魔改底层 CLI 基本没有胜算。</li>
+<li><strong>外生智能（Swarm / Collective Intelligence）</strong>：多个智能体之间的连接方式、信息流动、分工拓扑、异构路由、预算分配，以及跨任务的组织经验。</li>
+</ul>
+<p>即便内生智能持续高速跃升，外生智能层依然有<strong>四个结构性理由</strong>不会轻易消失：</p>
+<ol type="1">
+<li><strong>现实时间的并行性：</strong>再聪明的单个模型，串行探索五个独立方向也需要五倍的墙钟时间（Wall-clock Time）；并行分支是在直接拿算力换时间。</li>
+<li><strong>上下文局部性与缓存经济学（Cache Economics）</strong>：让不同分支各自维护自己领域的上下文和 KV Cache，远比每次把所有领域塞进同一个窗口更经济、更少互相污染。</li>
+<li><strong>独立性与误差解耦：</strong>相互隔离的探索和对抗审查，有机会降低共同盲区。当然，这件事不能拍脑袋——同一个模型开多路探索往往存在高度相关的系统性误差，跨模型、跨执行器的异构独立性究竟能把错误率压低多少，必须靠真实实验测量。</li>
+<li><strong>跨越个体生命周期的经验连续性：</strong>单体模型会不断换代、供应商会更替，LLM 的在线持续学习也远没彻底解决。但群体层可以像蜂巢一样，在单只蜜蜂（今天是某个版本的 Codex、Claude Code，明天可能是完全不同的模型与 CLI）不断升级替换的过程中，把经过验证的协作经验持续沉淀下来。</li>
+</ol>
+<p>借用生命演化的视角看，现在的 Agent 系统其实已经有了前半截能力：感知（工具和环境反馈）、记忆（Session 和日志）、行动（写代码和跑命令），甚至初步有了繁衍（派生子任务）。</p>
+<p>真正决定系统能不能跨入“持续演化”的，是缺失的后半截：</p>
+<ul>
+<li><strong>遗传（Inheritance）</strong>：真正值得被遗传的，不是写死的岗位表，而是从海量真实执行轨迹（Trajectory）里沉淀下来的经验——什么任务该拆几个节点？哪些必须串行复用缓存、哪些值得并行？什么时候该路由给哪类模型与推理预算？什么时候该引入独立盲测或人工门禁？</li>
+<li><strong>自然选择（Natural Selection）</strong>：不是模型自己评价自己“写得不错”，而是靠独立测试、真实环境反馈、质量 × 成本 × 时延的客观指标来淘汰低效策略，并且必须在未见过的任务上重新验证，退化了能随时回滚。</li>
+<li><strong>新陈代谢（Metabolism）</strong>：算清每一笔协调税，知道什么时候多派一个 Agent 值得，更知道什么时候该及时停手。</li>
+</ul>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/posts/multi-agent-without-role-play/fig-6.png" alt="图 6：两层智能架构与群体持续演化闭环——个体模型在底层高速换代，群体蜂巢层通过四个结构性护城河与“遗传→自然选择→新陈代谢”闭环沉淀跨代协作经验" loading="lazy">
+<figcaption>图 6：两层智能架构与群体持续演化闭环——个体模型在底层高速换代，群体蜂巢层通过四个结构性护城河与“遗传→自然选择→新陈代谢”闭环沉淀跨代协作经验</figcaption>
+</figure>
+<p>如果把 <em>The Bitter Lesson</em> 从个体智能往群体智能再延展一层，大概就是这样一张表：</p>
+<table>
+<thead>
+<tr>
+<th><strong>范式层</strong></th>
+<th><strong>随规模持续扩展的资源</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pre-training</td>
+<td>数据与训练算力</td>
+</tr>
+<tr>
+<td>Post-training</td>
+<td>环境反馈与奖励信号</td>
+</tr>
+<tr>
+<td>Test-time Scaling</td>
+<td>推理计算预算</td>
+</tr>
+<tr>
+<td>群体组织学习（Experience Scaling）</td>
+<td>可验证的协作轨迹与组织策略</td>
+</tr>
+</tbody>
+</table>
+<p>用一句话概括这个判断：</p>
+<blockquote>
+<p><strong>Intelligence scales through models. Coordination scales through experience. 智能随模型增长，组织能力随经验增长。</strong></p>
+</blockquote>
+<p>这里有一个很直观的试金石，可以用来判断一个编排系统是不是真的在遵循苦涩的教训：<strong>当底层模型变强时，一个成熟的编排系统不应该只学会把图画得越来越复杂；它更应该能从轨迹里察觉变化——在单点已经足以胜任的时候，主动把自己的任务图缩回一个节点。</strong></p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/posts/multi-agent-without-role-play/fig-7.png" alt="图 7：群体智能的 Bitter Lesson 试金石——当底层模型跃升、单点足以胜任时，编排系统应主动将任务图收敛回单节点" loading="lazy">
+<figcaption>图 7：群体智能的 Bitter Lesson 试金石——当底层模型跃升、单点足以胜任时，编排系统应主动将任务图收敛回单节点</figcaption>
+</figure>
+<p>就像自然界从来没有一个中央调度器，提前给每只蚂蚁画好行动图。真正有生命力的系统，提供的是极简的交互原语、共享的环境介质（Stigmergy，间接协作）和清晰的选择压力，让合适的组织形态从中涌现，并随个体能力的变化不断重塑。</p>
+<h2 id="五最后聊聊我们自己搭的一个实验场trifold">五、最后，聊聊我们自己搭的一个实验场：Trifold</h2>
+<p>把上面这些想得七七八八之后，我们没有停留在讨论阶段，而是动手搭了一个足够克制、自己每天就能用来干活的最小实验场。</p>
+<p>这就是我们开源的 <strong>Trifold</strong>（MIT 协议，开源地址：https://github.com/liubf21/trifold）。</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/posts/multi-agent-without-role-play/fig-8.png" alt="图 8：Trifold 真实界面示意（模拟数据）——左侧为四原语任务 DAG 与人类锁，右侧实时展示同执行器 Fork 复用 KV Cache 与跨执行器按需跨读" loading="lazy">
+<figcaption>图 8：Trifold 真实界面示意（模拟数据）——左侧为四原语任务 DAG 与人类锁，右侧实时展示同执行器 Fork 复用 KV Cache 与跨执行器按需跨读</figcaption>
+</figure>
+<p>它更适合这样的场景：<strong>你本地已经在用 Claude Code、Codex、Antigravity 或者 DSH，经常同时开几个 Session</strong>，任务之间有明确的依赖关系，需要并行探索、交叉审查，又不希望被一个固定工作流锁死。</p>
+<p>做 Trifold 时，我们刻意避开了两件事：不做又一个多 Agent 角色扮演框架，也不去重造底层 Agent CLI——因为模型厂商进化“单只蜜蜂”的速度，远快过任何外部框架。我们的取舍很克制，每一条设计基本都直接对着前面那四堵工程墙去解：</p>
+<ol type="1">
+<li><p><strong>只保留四个原语（Primitives）、一种连线：</strong>整个系统只有 <code>Goal</code>（目标与工作目录）、<code>Task</code>（任务分组）、<code>Point</code>（一次执行或人工决策），以及唯一一种有向边 <code>Edge</code>（<code>A → B</code> 表示 B 依赖 A）。没有岗位表、没有群聊人设、没有平行的状态机。画布默认把数万 token 的执行过程“折叠”成一个简洁的 Point，需要排查时再随时展开完整 Session。</p></li>
+<li><p><strong>用混合记忆，同时处理“传话失真”和“上下文隔离”</strong></p>
+<ul>
+<li>同一执行器的顺序节点，自动通过原生会话的 <code>fork</code> 或 <code>append</code> 继承上游前缀，复用服务端 KV Cache。在我们的实测里，<code>append_upstream</code> 实现了 97.3% 的缓存命中率——省下来的都是实打实的耗时和算力开销；</li>
+<li>并行分支或跨执行器节点（例如让 Codex 独立审查 Antigravity 的压测结果）保持执行隔离，但通过渐进式的 <code>read-session</code> 原语（先看 L0 摘要卡片 → 再查 L1 事件索引 → 最后只拉取关键的 L2 原始片段）按需直读上游原始 Session。你甚至可以把本机已经跑到一半的原生会话直接导进图里继续分叉。</li>
+</ul></li>
+<li><p><strong>把因果一致性与人类锁做进确定性底座：</strong>后端零外部依赖，使用 Node 24 内置的 SQLite 保存图谱与版本快照。人类在关键决策点落锁后，任何自动规划器都无权静默改写；修改上游已完成节点的要求时，系统沿着依赖边精确把受影响的下游标为 <code>stale</code>，并在提交时做原子快照校验（Atomic Snapshot Validation），防止并发漂移。同时保留有硬额度上限的子任务派生（Sub-task Spawning，<code>spawn-point</code> / <code>link</code>）与人工挂起门禁（Human-in-the-loop Gate，<code>ask-human</code>），让双生审查、盲测、自动推进这类机制都能在同一套极简原语上自由组合。</p></li>
+<li><p><strong>编排手头现有的最强个体，把轨迹留干净：</strong>Trifold 直接编排你本机已有的 Claude Code、Codex 和 Antigravity（也支持 SSH 远程工作区），并会继续通过极简适配器接入更多主流 CLI。每一次执行、跨 Session 取证、缓存命中、Token 消耗与过期重跑，都会沉淀为结构化的本地轨迹（Structured Local Trajectory）——不是为了把今天的工作流写死，而是为下一步“从轨迹中学习组织策略”留下干净的实验数据。</p></li>
+</ol>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/posts/multi-agent-without-role-play/fig-9.png" alt="图 9：Trifold 极简四原语架构与演进边界——用四原语图谱、混合记忆与零依赖确定性底座直击四堵工程墙，同时为轨迹学习沉淀干净的本地实验数据" loading="lazy">
+<figcaption>图 9：Trifold 极简四原语架构与演进边界——用四原语图谱、混合记忆与零依赖确定性底座直击四堵工程墙，同时为轨迹学习沉淀干净的本地实验数据</figcaption>
+</figure>
+<p>最后也把现状交代清楚：<strong>今天已经稳定跑通、可以直接拿来日常用的</strong>，是这套本地优先的图式编排底座、KV Cache 复用与跨 Session 透明取证、以及因果一致性与人工锁定。</p>
+<p>至于前面提到的“从海量轨迹中自动学习编排策略”“跨代模型迁移组织经验”等，目前仍是 Trifold 在探索的研究课题。我们自己也在持续通过实验验证这些假设到底能走多远，比如这三个问题目前都还没有定论：</p>
+<ul>
+<li>当单 Agent 能力继续快速上升，群体协作在哪些任务上扣除“协调税”后依然有净收益，又在哪些任务上应该果断退回单节点？</li>
+<li>跨模型、跨执行器的独立审查，在真实工程任务里究竟能把相关错误率压低多少？</li>
+<li>仅靠极简原语和客观验收信号，有效的组织结构真的能从协作轨迹中“涌现”出来吗？</li>
+</ul>
+<p>这些问题的答案不在 PPT 里，也不在争论里，只能在真实的任务图、真实的 Token 账单和可复现的执行轨迹里慢慢跑出来。</p>
+<p>如果你也在思考线性 Chat 之后、拟人化多 Agent 之外的第三条路，欢迎看看我们的代码和 <a href="https://github.com/liubf21/trifold/issues">GitHub Issues</a>，也欢迎提出任何改进建议。</p>
+</div><div class="tags"><a href="/zh/tags/AI-Agent/">AI 智能体</a><a href="/zh/tags/topic-62ab802896ae/">Multi-Agent</a><a href="/zh/tags/topic-92893accc8e0/">Repost</a><a href="/zh/tags/topic-5e0bf41b11d4/">多 Agent</a><a href="/zh/tags/topic-f11331ce5525/">转载</a></div><div class="line reaction"><button id="like">♡ 点赞</button><button id="share">复制链接 ↗</button></div><div class="next"><span></span><a href="/zh/2026/03/10/AI-Agent/AI-Agent-Engineering-Design-Curated-Reading-List/"><small>下一篇 →</small>AI Agent 工程设计精选文章</a></div><section id="comments"><div class="line"><h2>评论</h2></div><div id="gitalk-container" data-key="bc874ad889a824326dc5cf05fb86da29" data-client="fb37ffde539166b338d8" data-issue=""></div></section></article><nav class="toc"><details class="toc-root" open><summary>本文目录</summary><div class="outline"></div></details><details open><summary>智能体工程</summary><a class="active" href="/zh/2026/12/18/AI-Agent/Multi-Agent-Without-Role-Play/">【转载】去掉角色扮演后，多 Agent 到底在解决什么问题？</a><a class="" href="/zh/2026/03/10/AI-Agent/AI-Agent-Engineering-Design-Curated-Reading-List/">AI Agent 工程设计精选文章</a><a class="" href="/zh/2026/01/12/Personal/Deconstructing%20Agentic%20Coding%20with%20First%20Principles:%20From%20Theory%20to%20Practice/">用第一性原理拆解 Agentic Coding：从理论到实操</a></details></nav></div></main><footer><section class="last"><span>Still learning. Still building.</span><span id="totals"></span><a href="/zh/feed.xml">RSS</a><button id="up" hidden>↑ 回到顶部</button></section></footer></div>
+
+<dialog id="search"><div class="line"><input id="q" type="search" placeholder="搜索中英文正文、专题和标签"><button data-close>Esc</button></div><div id="results"></div></dialog>
+<dialog id="ask"><div class="line"><strong>问博客</strong><button data-close>✕</button></div><p class="hint">基于已发表文章回答，问题和相关文章片段会发送给模型服务。</p><div class="examples"><button>TinyKV 如何用 Raft 复制日志？</button><button>Triton 如何实现 softmax？</button></div><div id="answers" aria-live="polite"></div><form id="askForm"><input name="question" required minlength="3" maxlength="500" placeholder="输入你的问题"><button class="solid">提问</button></form></dialog>
+<dialog id="zoom"><button data-close>✕</button><img alt=""></dialog></body></html>
