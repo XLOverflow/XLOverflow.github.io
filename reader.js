@@ -132,6 +132,38 @@ document.addEventListener('click',e=>{
   for(const sel of ['.nav-tabs .tab','.tab-item-content'])[...container.querySelectorAll(sel)].forEach((n,i)=>n.classList.toggle('active',i===index))
  }
 },{signal})
+// Photo wall: full-screen viewer, click to zoom in on a spot, drag to pan
+const wall=all('.photo-wall a')
+if(wall.length){
+ const v=el('dialog',undefined,'viewer'),stage=el('div',undefined,'stage'),big=el('img')
+ v.setAttribute('aria-label',t('Photo viewer','查看照片'))
+ stage.append(big);v.append(stage)
+ let cur,i=0,zoomed=false,drag=null,moved=false
+ const size=(z,x=.5,y=.5)=>{
+  zoomed=z;v.classList.toggle('zoomed',z)
+  const w=innerWidth/cur.naturalWidth,h=innerHeight/cur.naturalHeight,s=z?Math.max(w,h,Math.min(w,h)*2):Math.min(w,h)
+  big.style.width=cur.naturalWidth*s+'px';big.style.height=cur.naturalHeight*s+'px'
+  stage.scrollTo(big.offsetWidth*x-innerWidth/2,big.offsetHeight*y-innerHeight/2)
+ }
+ const show=async n=>{
+  i=(n+wall.length)%wall.length;const img=wall[i].firstElementChild
+  img.loading='eager';await img.decode().catch(()=>{})
+  if(img!==wall[i].firstElementChild||!img.naturalWidth)return
+  cur=img;big.src=img.src;big.alt=img.alt;size(false)
+ }
+ for(const [cls,label,text,act] of [['wall-prev',t('Previous','上一张'),'‹',()=>show(i-1)],['wall-next',t('Next','下一张'),'›',()=>show(i+1)],['close',t('Close','关闭'),'×',()=>v.close()]]){
+  const b=el('button',text,cls);b.setAttribute('aria-label',label);b.onclick=act;v.append(b)
+ }
+ wall.forEach((link,n)=>link.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();v.showModal();show(n)})
+ stage.onpointerdown=e=>{moved=false;if(zoomed&&e.pointerType==='mouse')drag=[e.clientX,e.clientY,stage.scrollLeft,stage.scrollTop]}
+ stage.onpointermove=e=>{if(!drag)return;const x=e.clientX-drag[0],y=e.clientY-drag[1];if(Math.hypot(x,y)>4)moved=true;stage.scrollTo(drag[2]-x,drag[3]-y)}
+ stage.onclick=e=>{if(moved)return;if(e.target!==big)return v.close();const r=big.getBoundingClientRect();size(!zoomed,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)}
+ v.onkeydown=e=>{if(e.key==='ArrowLeft')show(i-1);if(e.key==='ArrowRight')show(i+1)}
+ addEventListener('pointerup',()=>drag=null,{signal})
+ addEventListener('resize',()=>{if(v.open&&cur)size(zoomed)},{signal})
+ signal.addEventListener('abort',()=>v.remove())
+ document.body.append(v)
+}
 for(const link of all('.years a'))if(link.pathname===path)link.setAttribute('aria-current','page')
 const shelfGroups=all('.shelf-group')
 const mobileNav=matchMedia('(max-width:760px)')
