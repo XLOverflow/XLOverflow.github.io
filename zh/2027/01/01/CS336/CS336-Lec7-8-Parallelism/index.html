@@ -1,0 +1,806 @@
+<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="canonical" href="https://blog.li-xiang.xyz/zh/2027/01/01/CS336/CS336-Lec7-8-Parallelism/"><link rel="alternate" type="application/rss+xml" title="Xiang Li" href="/zh/feed.xml"><meta name="referrer" content="no-referrer"><link rel="icon" href="/icon.svg"><link rel="alternate" hreflang="en" href="/2027/01/01/CS336/CS336-Lec7-8-Parallelism/"><title>CS336 语言建模：Parallelism（第 7–8 讲） · Xiang Li</title><link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/theme.css"><script src="/math-config.js" defer></script><script src="/playlist.js" defer></script><script src="/listen.js" defer></script><script src="/reader.js" defer></script></head>
+<body data-id="35442905589964" data-api="https://api.li-xiang.xyz"><div id="progress"></div><div class="wrap">
+<header><a class="brand" href="/zh/"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"  fill="currentColor"><defs><mask id="eyes" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><g fill="white"><g transform="rotate(-9 32 32)"><path d="M5 36C6 27 14 12 26 8C37 4 47 7 50 19C52 27 59 28 60 36C61 42 54 46 46 47L50 52C54 58 48 61 43 58L33 48H25L19 56C14 62 7 60 10 53L14 46Q3 45 5 36Z"/><g fill="black"><ellipse cx="31" cy="27" rx="5.8" ry="8"/><ellipse cx="45" cy="26" rx="5" ry="7.3"/></g><ellipse cx="33" cy="27" rx="2.4" ry="4"/><ellipse cx="47" cy="26" rx="2.1" ry="3.7"/></g></g></mask></defs><path mask="url(#eyes)" d="M0 0H64V64H0Z"/></svg> Xiang Li</a><nav class="primary"><a href="/zh/">首页</a><a href="/zh/archives/">归档</a><a href="/zh/categories/">分类</a><a href="/zh/tags/">标签</a><details class="more"><summary>更多 ⌄</summary><div><a href="/zh/featured/">全部精选</a><a href="/zh/books/">书单</a><a href="/zh/List/music/">音乐</a><a href="/zh/guestbook/">留言板</a><a href="https://li-xiang.xyz/#about">关于 ↗</a><a href="https://li-xiang.xyz/">个人主页 ↗</a></div></details></nav>
+<div class="tools"><div id="audio-slot"></div><button class="ask" id="openAsk" aria-label="问博客"><span aria-hidden="true">✦</span> 问博客</button><button id="find" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><kbd>⌘ K</kbd></button><a href="/2027/01/01/CS336/CS336-Lec7-8-Parallelism/">EN</a><select id="mode" aria-label="切换主题"><option value="auto">◐ 自动</option><option value="light">☀ 浅色</option><option value="dark">☾ 深色</option></select></div></header>
+<main><div class="crumb"><a href="/zh/">首页</a> / <a href="/zh/courses/CS336/">CS336 · 从零开始构建语言模型</a></div><div class="read"><article data-writing="{&quot;title&quot;:&quot;CS336 语言建模：Parallelism（第 7–8 讲）&quot;,&quot;date&quot;:&quot;2027-01-01&quot;,&quot;lang&quot;:&quot;zh&quot;,&quot;kind&quot;:&quot;lecture&quot;,&quot;topic&quot;:&quot;models&quot;,&quot;categories&quot;:[&quot;Stanford CS336&quot;],&quot;tags&quot;:[&quot;分布式训练&quot;,&quot;GPU 计算&quot;,&quot;LLM&quot;,&quot;Parallelism&quot;],&quot;series&quot;:&quot;CS336&quot;,&quot;order&quot;:99,&quot;featured&quot;:false,&quot;featured_main&quot;:false,&quot;pinned&quot;:false,&quot;toc&quot;:true,&quot;toc_depth&quot;:2,&quot;typography&quot;:&quot;standard&quot;,&quot;numbered&quot;:&quot;auto&quot;,&quot;comments&quot;:true,&quot;technical&quot;:true}"><h1>Parallelism（第 7–8 讲）</h1><div class="reader-bar"><div class="meta"><time>2027-01-01</time><span>53 min</span><span id="views"></span><a href="#comments">评论 ↓</a></div><details class="reader-settings"><summary>阅读设置 <span> Aa</span></summary><div class="reader-controls"><div role="group" aria-label="阅读布局"><button data-layout="standard">标准</button><button data-layout="wide">宽屏</button><button data-layout="focus">专注</button></div><div class="type-size"><button id="smaller" aria-label="减小字号">A−</button><button id="normal" aria-label="恢复字号">17</button><button id="larger" aria-label="增大字号">A+</button></div></div></details></div><div class="chapter-tools"><details class="only-mobile"><summary>本文目录</summary><div class="outline"></div></details><details class="only-mobile sequence"><summary>课程讲次</summary><a class="" href="/zh/2025/12/14/CS336/CS336-Lec1-Tokenization/">分词（第 1 讲）</a><a class="" href="/zh/2025/12/15/CS336/CS336-Lec2-PyTorch-Resource-accounting/">PyTorch 与资源核算（第 2 讲）</a><a class="" href="/zh/2025/12/16/CS336/CS336-Lec3-Architectures-Hyperparameters/">架构与超参数（第 3 讲）</a><a class="" href="/zh/2025/12/17/CS336/CS336-Lec4-Mixture-of-Experts/">混合专家模型（第 4 讲）</a><a class="" href="/zh/2026/11/16/CS336/CS336-Lec5-GPUs/">GPU（第 5 讲）</a><a class="" href="/zh/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/">Kernels 与 Triton（第 6 讲）</a><a class="" href="/zh/2026/02/09/CS336/CS336-Assignment-1-Building-a-Transformer-Language-Model-from-Scratch/">从零构建 Transformer 语言模型（作业 1）</a><a class="active" href="/zh/2027/01/01/CS336/CS336-Lec7-8-Parallelism/">Parallelism（第 7–8 讲）</a></details></div><div class="article-body"><span id="cs336-lec78-parallelism"></span>
+<h2 id="为什么要多-gpu通信原语">1. 为什么要多 GPU，通信原语</h2>
+<p>上一讲关注的是单张 GPU 内部：怎么用 kernel fusion、matmul 的 tiling 减少内存访问，从而获得更好的 performance。这一讲把范围放大到多张 GPU、多个节点，关注的是怎么减少它们之间的通信开销。两讲是同一个思路的两个层级：<strong>瓶颈都在数据传输，不在计算。</strong></p>
+<p>要用多张 GPU 有两个原因：</p>
+<ul>
+<li>模型放不下。参数、梯度、优化器状态、activations 加起来超过了单卡显存。</li>
+<li>想训得更快。更多 GPU 就是更多 FLOPs。</li>
+</ul>
+<h3 id="基本概念">基本概念</h3>
+<ul>
+<li><strong>rank</strong>：为参与通信的设备分配的一个 id，范围是 0 ～ world_size − 1。</li>
+<li><strong>world size</strong>：参与通信的设备（进程）总数。</li>
+</ul>
+<p>4 张 GPU 就是 world size = 4，rank 分别是 0、1、2、3。代码里每个进程靠自己的 rank 决定拿哪一片数据、用哪张卡。</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/02-ranks.png" alt="4 个 rank 排成一排，world size = 4" loading="lazy">
+<figcaption>4 个 rank 排成一排，world size = 4</figcaption>
+</figure>
+<p><em>每个设备一个 rank，编号从 0 开始。图源：CS336 Lecture 7</em></p>
+<h3 id="collective-operations">Collective operations</h3>
+<p><strong>Collective operations</strong> 是分布式编程的基本原语，上世纪 80 年代的并行计算文献里就有了。collective 的意思是只描述「一组设备之间的通信模式」，不用自己管点对点怎么发，底层可以替你优化。</p>
+<p>前 4 个是 basic 的 operation，后面是组合到一起的，也是训练里真正在用的。</p>
+<table>
+<colgroup>
+<col>
+<col>
+<col>
+</colgroup>
+<thead>
+<tr>
+<th>原语</th>
+<th>做什么</th>
+<th>用在哪</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>broadcast</td>
+<td>rank 0 把自己有的原样复制一份给所有人</td>
+<td>rank 0 加载 checkpoint 后分发</td>
+</tr>
+<tr>
+<td>scatter</td>
+<td>rank 0 把自己有的 split 后分给大家，每人只持有一块</td>
+<td>理解 reduce-scatter 的垫脚石</td>
+</tr>
+<tr>
+<td>gather</td>
+<td>把大家有的都聚起来交给 rank 0</td>
+<td>理解 all-gather 的垫脚石</td>
+</tr>
+<tr>
+<td>reduce</td>
+<td>把大家有的交给 rank 0，并执行一个操作（sum、min、max）</td>
+<td>理解 all-reduce 的垫脚石</td>
+</tr>
+<tr>
+<td>all-gather</td>
+<td>把大家有的合并起来，每个人一整份</td>
+<td>参数分片时（ZeRO），forward 前把 weight 拼回完整的</td>
+</tr>
+<tr>
+<td>reduce-scatter</td>
+<td>把大家有的加起来，再 split，每个人只拿自己负责的那 1/N 片</td>
+<td>backward 后汇总 gradients，但分片存储</td>
+</tr>
+<tr>
+<td>all-reduce</td>
+<td>把大家有的加起来，每个人一整份</td>
+<td>DDP 里 backward 后同步 gradients</td>
+</tr>
+<tr>
+<td>all-to-all</td>
+<td>每个人给其他每个人各发一块不同的数据，最一般的形式</td>
+<td>MoE 里把 token 路由到 expert 所在的 GPU</td>
+</tr>
+</tbody>
+</table>
+<p>课上的数字例子，4 个 rank：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>输入</th>
+<th>all-reduce 之后</th>
+<th>reduce-scatter 之后</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rank 0</td>
+<td>[0, 1, 2, 3]</td>
+<td>[6, 10, 14, 18]</td>
+<td>[6]</td>
+</tr>
+<tr>
+<td>rank 1</td>
+<td>[1, 2, 3, 4]</td>
+<td>[6, 10, 14, 18]</td>
+<td>[10]</td>
+</tr>
+<tr>
+<td>rank 2</td>
+<td>[2, 3, 4, 5]</td>
+<td>[6, 10, 14, 18]</td>
+<td>[14]</td>
+</tr>
+<tr>
+<td>rank 3</td>
+<td>[3, 4, 5, 6]</td>
+<td>[6, 10, 14, 18]</td>
+<td>[18]</td>
+</tr>
+</tbody>
+</table>
+<p>对 reduce-scatter 的结果再做一次 all-gather，每个 rank 又都是 [6, 10, 14, 18]。所以 <strong>all-reduce = reduce-scatter + all-gather</strong>。</p>
+<h3 id="all-reduce-为什么要拆成两步">all-reduce 为什么要拆成两步</h3>
+<p>拆成两步是为了均摊带宽。设有 N 张卡，每张卡上的数据大小是 S。最朴素的做法是全发给 rank 0，求和后再广播回去，这样 rank 0 的链路要收发 (N−1)·S，成了瓶颈，其他链路闲着。</p>
+<p>常用的做法是 ring：卡排成一个环，数据切成 N 块，每一轮每张卡只发一块给下家。</p>
+<ul>
+<li>reduce-scatter 阶段（N−1 轮）：边传边加。每一块像接力棒一样沿环走，每经过一张卡就加上那张卡的份。结束时每张卡手里恰好有一块是加齐了的结果。</li>
+<li>all-gather 阶段（N−1 轮）：只传不加，把成品送到每张卡。</li>
+</ul>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/03-ring-all-reduce.png" alt="3 张 GPU 上的 ring all-reduce，逐轮变化" loading="lazy">
+<figcaption>3 张 GPU 上的 ring all-reduce，逐轮变化</figcaption>
+</figure>
+<p><em>3 张卡的 ring all-reduce。只盯着一行看：a₀ 从 GPU 0 出发，到 GPU 1 变成 a₀ + a₁，到 GPU 2 变成 A，然后 A 再绕一圈送到每张卡。(c) 是 reduce-scatter 结束的时刻，每张卡恰好一块成品。</em></p>
+<p>每张卡每轮发 S/N，两个阶段一共 2(N−1) 轮：</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode latex"><code class="sourceCode latex"><span id="cb1-1"><a href="#cb1-1"></a><span class="fu">\text</span>{每张卡发出的数据量} = 2S <span class="fu">\cdot</span> <span class="fu">\frac</span>{N-1}{N} <span class="fu">\approx</span> 2S</span></code></pre></div>
+<p>3 张卡是 1.33S，8 张卡是 1.75S，64 张卡是 1.97S。<strong>同步一次梯度的通信代价约是 2 × 参数量，而且基本不随卡数变化。</strong> 后面算 DDP 和 ZeRO 的代价时用的都是这个数。NCCL 不一定用 ring（卡很多或消息很小时会用 tree），但每张卡收发约 2S 这个结论不变。</p>
+<p>拆开之后，中间多了一个「每张卡只持有 1/N 片结果」的时刻，可以在这里插入别的事情。ZeRO/FSDP 就是这么做的，见第 3 节。</p>
+<blockquote>
+<p><strong>我卡住的地方</strong>：拆成 reduce-scatter 加 all-gather，不是多做了一步吗？DDP 里 all-reduce 完梯度，各自更新参数就完了，后面根本不需要再通信啊。</p>
+<p>没有多做。那个 all-gather 不是加出来的，是从 all-reduce 里面挪出来的。all-reduce 内部本来就是这两半，DDP 只是把它们连着做了，所以看不到。ZeRO 把第二半推迟到更新之后，传的东西从梯度换成了参数。用 2 张卡、参数分成 A 和 B 两半来看：</p>
+<ul>
+<li>DDP：reduce-scatter 梯度，紧接着 all-gather 梯度。两张卡都有完整梯度，各自更新全部参数，各存一整份优化器状态。之后不用通信。</li>
+<li>ZeRO stage 1：reduce-scatter 梯度后先停下，卡 0 只拿到 A 的梯度，卡 1 只拿到 B 的。卡 0 只更新 A，卡 1 只更新 B，各自只存一半优化器状态。最后 all-gather 参数，卡 0 把新的 A 给卡 1，卡 1 把新的 B 给卡 0。</li>
+</ul>
+<p>两边都是一次 reduce-scatter 加一次 all-gather，通信量一样。区别只在 all-gather 传的是更新前的梯度还是更新后的参数，后者让每张卡只需要存 1/N 的优化器状态。</p>
+</blockquote>
+<h2 id="硬件和网络">2. 硬件和网络</h2>
+<p>这些原语最后要落到真实的链路上。离计算单元越远，链路越慢：</p>
+<table>
+<colgroup>
+<col>
+<col>
+<col>
+</colgroup>
+<thead>
+<tr>
+<th>层级</th>
+<th>链路</th>
+<th>带宽</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单卡内</td>
+<td>L1 cache / shared memory，然后是 HBM</td>
+<td>HBM 约 8 TB/s</td>
+</tr>
+<tr>
+<td>单节点多卡</td>
+<td>NVLink，连到 NVSwitch</td>
+<td>约 1.8 TB/s（B200 的 NVLink 5.0）</td>
+</tr>
+<tr>
+<td>多节点</td>
+<td>InfiniBand（pod 内），Ethernet（pod 之间）</td>
+<td>InfiniBand 约 0.05 TB/s</td>
+</tr>
+</tbody>
+</table>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/01-gpu-node-overview.png" alt="一个节点内的多张 GPU 通过 NVLink 连到 NVSwitch，节点之间走 InfiniBand 或 Ethernet" loading="lazy">
+<figcaption>一个节点内的多张 GPU 通过 NVLink 连到 NVSwitch，节点之间走 InfiniBand 或 Ethernet</figcaption>
+</figure>
+<p><em>一个节点的结构。每张 GPU 内部是上一讲的层级（SM、L1 和 shared memory、L2、HBM），GPU 之间经 NVLink 连到 NVSwitch，出节点走 InfiniBand 或 Ethernet。图源：CS336 Lecture 7</em></p>
+<p>典型的数据中心配置是每个节点 8 张 GPU，每个 pod 256 个节点，一个集群有多个 pod。对比一下家用机：同一台机器里的 GPU 走 PCIe 总线，不同机器之间走 Ethernet，只有约 200 MB/s。</p>
+<h3 id="绕过-cpu">绕过 CPU</h3>
+<ul>
+<li>普通 Ethernet 收发数据要经过 CPU：先拷到 kernel socket buffer，组成 TCP 包，再拷到网卡的 buffer。</li>
+<li><strong>RDMA</strong>（Remote Direct Memory Access）：一张 GPU 直接读写另一张 GPU 的内存，不经过 CPU。</li>
+<li>InfiniBand 支持 RDMA，普通 Ethernet 不支持。</li>
+<li><strong>RoCE</strong>（RDMA over Converged Ethernet）：让 Ethernet 也能绕过 CPU，比 InfiniBand 便宜但弱一些，Meta 在用。</li>
+<li>GB200/GB300 NVL72：一个 rack 里的 72 张 GPU 在同一个 NVLink 域里，节点内的高速范围变大了。</li>
+</ul>
+<blockquote>
+<p><strong>我卡住的地方</strong>：InfiniBand 比 Ethernet 更稳定是为什么？</p>
+<p>课上只讲了它快（RDMA 绕过 CPU），稳主要来自不丢包。InfiniBand 用 credit-based 流控，接收方有空 buffer 才允许发送方发，拥塞时也不会丢包。普通 Ethernet 是 best-effort，拥塞就丢，靠 TCP 超时重传，延迟会突然抖动。再加上不经过 CPU 和内核，没有系统调用、拷贝和中断调度，延迟低而且可预测。训练的每一步都要等所有卡同步完，最慢的那条链路决定速度，所以抖动比平均带宽更伤。RoCE 做的事就是给 Ethernet 补上这两点。</p>
+</blockquote>
+<h3 id="nccl-和-torch.distributed">NCCL 和 torch.distributed</h3>
+<p><strong>NCCL</strong>（NVIDIA Collective Communication Library）负责把 collective operation 变成 GPU 之间实际收发的数据包。它会探测硬件拓扑（节点数、switch、NVLink 还是 PCIe），优化 GPU 之间的路径，再启动 CUDA kernel 收发数据。</p>
+<p><code>torch.distributed</code> 是它上面的一层接口，后端可以是 nccl（GPU）或 gloo（CPU）：</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1"></a>dist.all_reduce(tensor<span class="op">=</span>data, op<span class="op">=</span>dist.ReduceOp.SUM, async_op<span class="op">=</span><span class="va">False</span>)   <span class="co"># 原地修改 data</span></span>
+<span id="cb2-2"><a href="#cb2-2"></a>dist.reduce_scatter_tensor(output<span class="op">=</span>output, <span class="bu">input</span><span class="op">=</span><span class="bu">input</span>, op<span class="op">=</span>dist.ReduceOp.SUM)</span>
+<span id="cb2-3"><a href="#cb2-3"></a>dist.all_gather_into_tensor(output_tensor<span class="op">=</span>output, input_tensor<span class="op">=</span><span class="bu">input</span>)</span></code></pre></div>
+<p><code>async_op=False</code> 是同步模式：这一行返回时，通信已经排进了 CUDA stream，后面在同一个 stream 上用到结果的 GPU 计算会排在它后面。但 CUDA 操作本身是异步的，CPU 并不会等它真的做完，所以计时的时候还得自己 <code>torch.cuda.synchronize()</code>。设成 <code>True</code> 会立刻返回一个 handle，之后在需要结果的地方调用 <code>handle.wait()</code>。它的用处是让通信和计算重叠，比如最后一层的梯度一算完就发出去同步，同时继续算前面的层。课上的手写版本全部用 <code>False</code>。</p>
+<h3 id="测一下链路有多快">测一下链路有多快</h3>
+<p>课上用 4 个 rank，每个 rank 一个 100 × 1024² 个元素的 float32 tensor（约 400 MB），做一次 all-reduce 并计时。计时有两个注意点：</p>
+<ul>
+<li>先 warmup 一次。</li>
+<li>停表前要 <code>torch.cuda.synchronize()</code>（等本卡的 CUDA kernel 跑完）和 <code>dist.barrier()</code>（等所有进程都到这一行）。</li>
+</ul>
+<div class="sourceCode" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1"></a>sent_bytes <span class="op">=</span> size_bytes <span class="op">*</span> <span class="dv">2</span> <span class="op">*</span> (world_size <span class="op">-</span> <span class="dv">1</span>)</span>
+<span id="cb3-2"><a href="#cb3-2"></a>total_duration <span class="op">=</span> world_size <span class="op">*</span> duration</span>
+<span id="cb3-3"><a href="#cb3-3"></a>bandwidth <span class="op">=</span> sent_bytes <span class="op">/</span> total_duration      <span class="co"># ≈ 2 * size_bytes / duration</span></span></code></pre></div>
+<p>这就是上一节的 2S·(N−1)/N。所以量一下 all-reduce 的耗时，用每张卡发出的数据量去除，就得到卡间链路的有效带宽。4 张卡时每张卡发 1.5S，卡多了才接近 2S。这个估法只对大消息成立，消息很小时耗时由延迟决定，量出来的就不是带宽了。reduce-scatter 的数据量和耗时都是 all-reduce 的一半，量出来的带宽差不多。</p>
+<p>链路之间差了几十上百倍，所以后面每一种并行方式我都会问同一个问题：它要传多少，该走哪条链路。</p>
+<h2 id="data-parallelddp-到-zero">3. Data parallel：DDP 到 ZeRO</h2>
+<p>第 7 讲的后半段用一个深层 MLP 把三种并行方式各手写了一遍。MLP 是 Transformer 里计算量的大头，所以有代表性。三种方式对应三个切的方向：data parallel 切 batch，tensor parallel 切宽度，pipeline parallel 切深度。这一节先看 data parallel。</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/04-three-ways-to-cut.png" alt="三种切法：切 data，切每一层的宽度，切层的深度" loading="lazy">
+<figcaption>三种切法：切 data，切每一层的宽度，切层的深度</figcaption>
+</figure>
+<p><em>橙线是切的位置。左：data parallel 把 batch 切开。中：tensor parallel 把每一层竖着切开。右：pipeline parallel 把层分成上下两组。图源：CS336 Lecture 7</em></p>
+<h3 id="naive-ddp切-batch">Naive DDP（切 batch）</h3>
+<p>每个 rank 拿 batch 的一片（课上 batch size 128，4 个 rank，每个拿 32 个样本），但都有<strong>完整的参数和自己的优化器状态</strong>。forward 和 backward 各算各的，和单卡训练唯一的区别是 backward 之后多了一步：</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1"></a>loss.backward()</span>
+<span id="cb4-2"><a href="#cb4-2"></a></span>
+<span id="cb4-3"><a href="#cb4-3"></a><span class="cf">for</span> param <span class="kw">in</span> params:</span>
+<span id="cb4-4"><a href="#cb4-4"></a>    dist.all_reduce(tensor<span class="op">=</span>param.grad, op<span class="op">=</span>dist.ReduceOp.AVG, async_op<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb4-5"><a href="#cb4-5"></a></span>
+<span id="cb4-6"><a href="#cb4-6"></a>optimizer.step()</span></code></pre></div>
+<ul>
+<li>各 rank 的 loss 不同，因为是在各自的数据上算的。</li>
+<li>梯度经过 all-reduce 之后在所有 rank 上相同。</li>
+<li>初始参数相同，每一步的梯度也相同，所以参数一直保持一致。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>DDP 的表现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>算力</td>
+<td>线性扩展，每张卡只算 B/N 个样本</td>
+</tr>
+<tr>
+<td>通信</td>
+<td>每步一次 all-reduce，约 2 × 参数量</td>
+</tr>
+<tr>
+<td>内存</td>
+<td>完全不省，每张卡都存全部的参数、梯度和优化器状态</td>
+</tr>
+</tbody>
+</table>
+<p>内存不省，就是下面 ZeRO 要解决的问题。</p>
+<h3 id="zero">ZeRO</h3>
+<p>先把一步训练的时序摆出来，后面三个 stage 都是在这条时间线上动手脚：</p>
+<ol type="1">
+<li>forward（各卡用自己的数据）</li>
+<li>算 loss（各卡本地）</li>
+<li>backward（各卡本地，从最后一层传到第一层）</li>
+<li>卡之间同步梯度</li>
+<li>optimizer step</li>
+</ol>
+<p>loss 不用通信。总的 loss 是各卡 loss 的平均，求导是线性的，所以总 loss 的梯度就等于各卡梯度的平均（每张卡样本数相同）。各卡算各自的，最后把梯度平均就行。DDP 在第 4 步做一次 all-reduce，然后 N 张卡各自把全部参数更新一遍，结果一模一样。重复的不只是计算，还有存储：每张卡都存着一份完整的优化器状态。</p>
+<p>Naive DDP 的显存账（混合精度 + Adam），每个参数 16 字节：</p>
+<ul>
+<li>2：FP16/BF16 参数</li>
+<li>2：FP16/BF16 梯度</li>
+<li>4：FP32 master weights（更新时累加用的那份）</li>
+<li>4：Adam 一阶矩</li>
+<li>4：Adam 二阶矩</li>
+</ul>
+<p>后三项合称 optimizer state，记作 K = 12。</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/07-zero-stages-memory.png" alt="ZeRO 三个 stage 每张卡存什么" loading="lazy">
+<figcaption>ZeRO 三个 stage 每张卡存什么</figcaption>
+</figure>
+<p><em>Ψ 是参数量，N_d 是卡数。图里 Ψ = 7.5B、N_d = 64。蓝色参数，橙色梯度，绿色优化器状态。</em></p>
+<p>ZeRO 的核心本质是把这些昂贵的 state（stage 1 到 3 依次是 optimizer state、gradient、parameter）拆到 N 个 device 上，每张卡只存 1/N。能这么拆靠的是一个等价关系：</p>
+<p><strong>all-reduce = reduce-scatter + all-gather</strong></p>
+<p>DDP 是两步连着做，传的都是梯度。ZeRO 在两步中间插了一次更新：用 reduce-scatter 拿到的那段梯度去更新自己负责的那段参数，再用 all-gather 把更新后的参数发给所有卡。</p>
+<h4 id="stage-1切优化器状态">Stage 1：切优化器状态</h4>
+<p>每张卡仍然有完整的参数和梯度，优化器状态切成 N 段，每张卡只存一段，只负责更新对应的那段参数。一步训练是：</p>
+<ol type="1">
+<li>forward、backward，和 DDP 完全一样，每张卡得到完整的局部梯度。</li>
+<li><strong>reduce-scatter 梯度</strong>：每张卡只收到自己那一段的平均梯度。通信量 1 × #params。</li>
+<li>每张卡用这段梯度和自己那段优化器状态，更新自己那段参数。</li>
+<li><strong>all-gather 参数</strong>：把更新好的各段拼回完整参数。通信量 1 × #params。</li>
+</ol>
+<table>
+<colgroup>
+<col>
+<col>
+<col>
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>Naive DDP</th>
+<th>ZeRO stage 1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>通信原语</td>
+<td>一次 all-reduce（梯度）</td>
+<td>reduce-scatter（梯度）+ all-gather（参数）</td>
+</tr>
+<tr>
+<td>通信量</td>
+<td>2 × #params</td>
+<td>2 × #params</td>
+</tr>
+<tr>
+<td>每卡显存</td>
+<td>(4 + K) × #params</td>
+<td>(4 + K/N) × #params</td>
+</tr>
+</tbody>
+</table>
+<p>通信总量没变，只是后半步传的从梯度变成了参数，所以 stage 1 几乎是用 DDP 白给的。</p>
+<p>为什么每张卡只有一段梯度和一段状态，结果还和单机一模一样？因为 optimizer step 是一个<strong>逐元素</strong>的过程：参数 i 的更新只用到它自己的 g、m、v，不看别的参数。</p>
+<blockquote>
+<p>纠偏：我一开始以为原因是优化器的运算是线性的。不对，Adam 里有平方、开根号和除法。关键是逐元素，不是线性。反例是全局梯度范数裁剪，它要看所有参数的梯度，得额外同步一个标量。</p>
+</blockquote>
+<h4 id="stage-2再切梯度">Stage 2：再切梯度</h4>
+<p>难点（课件）：不能实例化完整的梯度向量，但每张卡又必须算出完整的梯度，因为这是 data parallel。</p>
+<p>做法是一个 layer 一个 layer 去同步。backward 从最后一层往前走，每算完一层：</p>
+<ol type="1">
+<li>这一层的完整局部梯度算出来了。</li>
+<li>马上对这一层做 reduce-scatter，每张卡留下自己那 1/N（已经是平均后的）。</li>
+<li>其余的直接扔掉，再去算前一层。</li>
+</ol>
+<p>能扔是因为沿着网络往回传的是对 activation 的梯度 ∂L/∂x，对参数的梯度 ∂L/∂W 是每一层的终点，算完之后前面的层不会再用到它。留下的 1/N 也不是给反传用的，是留给最后的 optimizer step。</p>
+<p>所以它确实算了完整梯度，但任何时刻都没有同时存着所有层的完整梯度，backward 走完时每张卡只有 1/N。和 stage 1 相比通信量完全没变（还是每个梯度 reduce-scatter 一次，只是拆成了很多小次），省下的是梯度那一项显存。</p>
+<blockquote>
+<p>这一块是我最后才想明白的：stage 1 是等全部反传完，再统一同步梯度。stage 2 和 3 是 layer by layer，把同步拆进了反传（stage 3 还拆进了前传）的每一层。区别在于 stage 1 可以等，也可以边反传边同步，那只是为了快。stage 2 是必须逐层，不然完整的梯度又攒出来了。</p>
+</blockquote>
+<h4 id="stage-3fsdp参数也切">Stage 3（FSDP）：参数也切</h4>
+<p>连参数都只存 1/N。但 forward 和 backward 算某一层时都需要这一层完整的权重，所以沿着计算图一层一层走，用到哪层就临时把那层参数要过来，用完立刻释放。</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/08-fsdp-baby-version.png" alt="FSDP 一步训练的流程" loading="lazy">
+<figcaption>FSDP 一步训练的流程</figcaption>
+</figure>
+<p><em>ZeRO stage 3 的简化流程，图来自 PyTorch FSDP tutorial。上下两行是两张卡。</em></p>
+<ul>
+<li>forward 到某一层：all-gather 这层参数，算 activation，释放。</li>
+<li>backward 到某一层：再 all-gather 一次参数，算梯度，reduce-scatter 梯度，释放。</li>
+</ul>
+<p>通信是 2 次 all-gather 加 1 次 reduce-scatter，合计 3 × #params。DDP 的 all-reduce 是 2 × #params，所以是 1.5 倍。</p>
+<p>除了量变大，通信还卡在了计算的必经之路上：参数没到，这一层就不能开始算。所以实际实现有两个要点：</p>
+<ul>
+<li><strong>Incremental</strong>：参数和梯度按需请求、发送，用完马上释放。</li>
+<li><strong>Overlap</strong>：下一层的 all-gather 在当前层计算的同时提前发起，把通信时间藏在计算时间里。</li>
+</ul>
+<p>FSDP 里 activation 不需要通信，它就是本卡数据在前向过程中产生的中间值，别的卡用不上。它的显存也没省。FSDP 只是对那些昂贵的 state 在流程上做了拆分，activation 它没管，那是后面 model parallel 的事。</p>
+<h4 id="能放下多大的模型">能放下多大的模型</h4>
+<p>课上的例子：8 张 A100 80G，除 master weights 外全用 BF16，每参数 12 字节（参数 2、梯度 2、master weights 4、两个矩各 2）。</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>每参数字节（8 卡）</th>
+<th>单卡 80G 能放的最大模型</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline</td>
+<td>12</td>
+<td>6.66 B</td>
+</tr>
+<tr>
+<td>Stage 1</td>
+<td>2 + 2 + (4 + 2 + 2)/8 = 5</td>
+<td>16 B</td>
+</tr>
+<tr>
+<td>Stage 2</td>
+<td>2 + (2 + 4 + 2 + 2)/8 = 3.25</td>
+<td>24.62 B</td>
+</tr>
+<tr>
+<td>Stage 3</td>
+<td>12/8 = 1.5</td>
+<td>53.33 B</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>纠偏：我自己列式子时，stage 1 只除了一个矩，stage 2 的分子写成了 2 + 4 + 4。要除以 N 的是整个优化器状态（master weights 和两个矩，共 8），stage 2 再加上梯度的 2，共 10。</p>
+</blockquote>
+<p><em>这张表只算了参数、梯度和优化器状态，没算 activation。</em></p>
+<p>通信代价：stage 1 和 2 都是 2 × #params，stage 3 是 3 × #params。Stage 1 几乎是白给的，所以课上说 “you might as well always do it”。Stage 2 和 3 越往后通信离计算越近，需要更精细的拆分和同步，对网络的要求也越高。</p>
+<h3 id="data-parallel-剩下的问题">Data parallel 剩下的问题</h3>
+<p>ZeRO 之后 data parallel 还剩两个问题。</p>
+<p><strong>问题一：compute scaling。</strong> 机器数必须小于 batch size，而且接近这个上限时通信开销很高。batch size 本身也有收益递减。</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/10-batch-size-diminishing-returns.png" alt="训练速度随 batch size 的变化" loading="lazy">
+<figcaption>训练速度随 batch size 的变化</figcaption>
+</figure>
+<p><em>图来自 McCandlish et al.&nbsp;2018, An Empirical Model of Large-Batch Training。</em></p>
+<ul>
+<li>Noise scale 𝓑 = tr(Σ) / |G|²：单样本梯度的噪声除以真实梯度的大小，含义是 batch 要多大，噪声才降到和信号一样大。</li>
+<li>横轴是 batch size 除以 noise scale，纵轴是一次更新能带来多少提升（最优步长相对最大值的比例，等于 1 / (1 + 𝓑/B)）。</li>
+<li>比例为 1 的地方是分界线。左边 batch 还小，慢慢增大 batch 可以很好地 scaling，batch 翻倍收益翻倍。右边如果一味增大 batch，梯度已经够准了，多花的 computation 对更新效率的帮助很有限。</li>
+</ul>
+<p>Data parallel 加卡就是加 batch，所以 batch 超过 noise scale 之后，加卡不再让训练变快。能有效利用的机器数有上限，这个上限由任务本身决定。</p>
+<p><strong>问题二：模型放不下。</strong> Stage 1 和 2 的显存降不到常数项以下（stage 1 剩 4 字节/参数，stage 2 剩 2 字节/参数，卡再多也还在）。Stage 3 原则上可以一直降，但它不减少 activation 显存。</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/27-ptdp-vs-zero3.png" alt="ZeRO-3 和 PTD-P 的每卡吞吐对比" loading="lazy">
+<figcaption>ZeRO-3 和 PTD-P 的每卡吞吐对比</figcaption>
+</figure>
+<p><em>Narayanan et al.&nbsp;2021 的实验。PTD-P 是 pipeline + tensor + data parallel 的组合。GPU 数增加时 ZeRO-3 的每卡吞吐明显下降。</em></p>
+<p>ZeRO-3 已经把参数切开了，为什么还需要 model parallel？两者都在缓解一张卡放不下整个模型的问题，区别有两点：</p>
+<ul>
+<li><strong>传的东西不一样。</strong> ZeRO-3 同步的是 state：参数和梯度，通信量跟参数量走，而且每一步都要传。Model parallel 传的是 activation，通信量跟 batch 和序列长度走。</li>
+<li><strong>切开的东西不一样。</strong> ZeRO-3 里每张卡仍然要算完整的模型，只是参数临时借来，activation 一点没省。Model parallel 把计算本身也切开了（按层切是 pipeline，按宽度切是 tensor），每张卡只算模型的一部分，activation 显存才有机会跟着降。</li>
+</ul>
+<p>activation 在显存里占相当大的一块，因为很多中间结果要留到反传时用。这部分怎么省放在 sequence parallel 那一节。</p>
+<h2 id="model-parallel">4. Model parallel</h2>
+<p>Data parallel 这条线走到头了：它切的是数据，每张卡还是要把整个模型算一遍。要让模型本身放得下，就得把模型切开。切法就是第 3 节开头那张图里剩下的两个方向，按深度切是 pipeline，按宽度切是 tensor。我自己的理解是，这一节所有方法都在回答同一个问题：切开之后卡之间要传什么，传多少，这决定了它该放在快链路还是慢链路上。</p>
+<h3 id="pipeline-parallel切深度">Pipeline parallel（切深度）</h3>
+<p>每个 rank 拿一部分层（课上 4 层、2 个 rank，每个 rank 负责 2 层），activation 用点对点的 send 和 recv 往下传：</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1"></a><span class="cf">for</span> x <span class="kw">in</span> micro_batches:</span>
+<span id="cb5-2"><a href="#cb5-2"></a>    <span class="cf">if</span> rank <span class="op">-</span> <span class="dv">1</span> <span class="op">&gt;=</span> <span class="dv">0</span>:</span>
+<span id="cb5-3"><a href="#cb5-3"></a>        dist.recv(tensor<span class="op">=</span>x, src<span class="op">=</span>rank <span class="op">-</span> <span class="dv">1</span>)     <span class="co"># 从上一个 rank 收 activation</span></span>
+<span id="cb5-4"><a href="#cb5-4"></a></span>
+<span id="cb5-5"><a href="#cb5-5"></a>    <span class="cf">for</span> param <span class="kw">in</span> local_params:                <span class="co"># 算自己负责的那几层</span></span>
+<span id="cb5-6"><a href="#cb5-6"></a>        x <span class="op">=</span> x <span class="op">@</span> param</span>
+<span id="cb5-7"><a href="#cb5-7"></a>        x <span class="op">=</span> F.gelu(x)</span>
+<span id="cb5-8"><a href="#cb5-8"></a></span>
+<span id="cb5-9"><a href="#cb5-9"></a>    <span class="cf">if</span> rank <span class="op">+</span> <span class="dv">1</span> <span class="op">&lt;</span> world_size:</span>
+<span id="cb5-10"><a href="#cb5-10"></a>        dist.send(tensor<span class="op">=</span>x, dst<span class="op">=</span>rank <span class="op">+</span> <span class="dv">1</span>)     <span class="co"># 发给下一个 rank</span></span></code></pre></div>
+<ul>
+<li>这里用的是 send 和 recv，不是 collective operation，通信只发生在相邻的两个 rank 之间。</li>
+<li>把 batch 切成 <strong>micro-batch</strong>（课上 128 切成 4 个，每个 32）是为了减少 <strong>pipeline bubble</strong>，也就是 GPU 空等的时间。rank 0 算完第一个 micro-batch 发出去之后可以马上算第二个，不用等后面的 rank。</li>
+<li>课上的版本没有做通信和计算的重叠，bubble 并没有消掉。</li>
+</ul>
+<h4 id="bubble-和-micro-batch">Bubble 和 micro-batch</h4>
+<p>最朴素的 layer-wise parallel：把层分给不同的卡，activation 和梯度来回传。问题是利用率很差，n 张卡时每张卡只有 1/n 的时间在干活，其余时间在等 backward 传回来。</p>
+<p>上面代码里切 micro-batch 就是为了这个。</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/12-pipeline-bubble.png" alt="Pipeline parallel 的时间表，4 个 stage、4 个 micro-batch" loading="lazy">
+<figcaption>Pipeline parallel 的时间表，4 个 stage、4 个 micro-batch</figcaption>
+</figure>
+<p><em>每一行是一个 stage（一张卡），横向是时间。F 是 forward，B 是 backward，下标是（stage, micro-batch）。空白格子是这张卡在等，也就是 bubble。</em></p>
+<p>bubble 时间和有效计算时间之比是 <strong>(n_stages − 1) / n_micro</strong>。想让这个比值小，n_micro 就得远大于 n_stages，也就是 batch 要足够大，才切得出那么多 micro-batch。</p>
+<p>Pipeline 看起来这么差，为什么还要用：</p>
+<p>和 DDP 比，它省显存，每张卡只存自己那几层。和 FSDP 比，它的通信少而且简单，只在段的交界处点对点传 activation（b × s × h），和参数量无关。所以我理解 pipeline 就是放在跨节点之间用的：慢链路上传不动参数，但传 activation 没问题。代价是 bubble，要靠大 batch 盖住，课件的说法是用利用率换通信带宽。</p>
+<h4 id="zero-bubble">Zero bubble</h4>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/14-zero-bubble.png" alt="Zero bubble pipeline 的调度" loading="lazy">
+<figcaption>Zero bubble pipeline 的调度</figcaption>
+</figure>
+<p><em>Qi et al.&nbsp;2024。右上是普通的 1F1B 调度，右下是 zero bubble 的两种手工调度 ZB-H1 和 ZB-H2。</em></p>
+<p>本质是紧着链路上的卡点先算，空余时间用不紧急的计算去填。backward 被拆成两部分：</p>
+<ul>
+<li><strong>B</strong>：算对输入的梯度 ∂L/∂x。上一个 stage 在等它，所以要尽早算、尽早传回去。</li>
+<li><strong>W</strong>：算对参数的梯度 ∂L/∂W。它只在 optimizer step 时才用到，什么时候算都可以，正好拿来填 bubble。</li>
+</ul>
+<p>能不能填满取决于 F、B、W 各自的耗时，调度要靠实测的时间去排，所以论文标题里带了个 “(Almost)”。论文给的 bubble 大小：1F1B 是 (p − 1)(T_F + T_B + T_W)，ZB-H1 是 (p − 1)(T_F + T_B − T_W)，ZB-H2 是 (p − 1)(T_F + T_B − 2T_W)。</p>
+<p>代价：推迟 W 就要把算 W 需要的中间结果多留一会儿，显存峰值变高（ZB-H2 是 (2p − 1)M_B）。另外 optimizer step 原本要所有 stage 同步，也得换一种做法才不会重新引入 bubble。</p>
+<h3 id="tensor-parallel切宽度">Tensor parallel（切宽度）</h3>
+<p>每个 rank 拿每一层权重的一部分（课上宽度 1024、4 个 rank，每个 rank 存 1024 × 256 的一片），所有 rank 都拿到完整的输入。每层各算一片输出，再用 all-gather 拼回完整的 activation：</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1"></a>x <span class="op">=</span> x <span class="op">@</span> params[layer]        <span class="co"># batch_size x local_num_dim，只算出了输出的一片</span></span>
+<span id="cb6-2"><a href="#cb6-2"></a>x <span class="op">=</span> F.gelu(x)</span>
+<span id="cb6-3"><a href="#cb6-3"></a></span>
+<span id="cb6-4"><a href="#cb6-4"></a>dist.all_gather(tensor_list<span class="op">=</span>activations, tensor<span class="op">=</span>x)</span>
+<span id="cb6-5"><a href="#cb6-5"></a>x <span class="op">=</span> torch.cat(activations, dim<span class="op">=</span><span class="dv">1</span>)     <span class="co"># 拼回 batch_size x num_dim</span></span></code></pre></div>
+<ul>
+<li>每个 rank 只存 1/N 的参数，参数内存随卡数线性下降。</li>
+<li>代价是<strong>每一层都要 all-gather 一次 activation</strong>，通信非常频繁，所以需要 NVLink 这样很快的链路，只适合放在节点内。</li>
+</ul>
+<p>课上的代码是最简单的一种切法：每一层都按列切，再 all-gather。实际上一个 matmul 有两种切法，得到的东西不一样：</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/05-tensor-parallel-column-vs-row.png" alt="矩阵乘按列切和按行切的区别" loading="lazy">
+<figcaption>矩阵乘按列切和按行切的区别</figcaption>
+</figure>
+<p><em>x 是行向量，W 的形状是 输入维度 × 输出维度。(a) 按列切，每张卡算出输出的一段，拼起来就是完整输出。(b) 按行切，输入也要跟着切，每张卡算出一个完整大小的 partial sum，加起来才是完整输出。自绘</em></p>
+<ul>
+<li><strong>按列切</strong>：每张卡都需要完整的输入，输出是互不重叠的几段，要完整输出就 all-gather。</li>
+<li><strong>按行切</strong>：每张卡只需要输入的一段，输出是 partial sum，要完整输出就 all-reduce。</li>
+</ul>
+<p>两种切法正好能接起来：按列切的输出是分片的，而按行切需要的输入正好是分片的。所以 MLP 里 up-projection 按列切，中间的 GeLU 是逐元素运算，各卡在自己那一片上算就行，down-projection 按行切，<strong>整个 MLP 只在最后做一次 all-reduce</strong>。第 8 讲讲的就是这种配对（attention 里 QKV 按列切，输出投影按行切）。</p>
+<h4 id="在-transformer-block-里怎么切">在 Transformer block 里怎么切</h4>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/15-tensor-parallel-mlp-attention.png" alt="Tensor parallel 在 MLP 和 self-attention 里的切法" loading="lazy">
+<figcaption>Tensor parallel 在 MLP 和 self-attention 里的切法</figcaption>
+</figure>
+<p><em>Megatron-LM（Shoeybi et al.&nbsp;2019）。绿色的 f 和 g 是通信发生的位置。</em></p>
+<ul>
+<li>按列切：Q、K、V 投影，MLP 的 up-projection</li>
+<li>按行切：attention 的输出投影，MLP 的 down-projection</li>
+<li>每张卡各存一份：norm、router 等</li>
+</ul>
+<p>f 和 g 是一对：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>forward</th>
+<th>backward</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>f（入口）</td>
+<td>什么都不做，每张卡本来就有完整的 x</td>
+<td>all-reduce</td>
+</tr>
+<tr>
+<td>g（出口）</td>
+<td>all-reduce</td>
+<td>什么都不做</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>g 在 forward 做的是加法。后一个矩阵按行切，每张卡算出来的是一个完整大小的 partial sum，要 sum 起来才是最终的输出 z。</li>
+<li>f 在 backward 要 all-reduce，是因为 x 作为输入同时流进了每张卡上的那一片运算，相当于被 copy 了多份。每一份都对 x 贡献一份梯度，x 的总梯度是它们的和。forward 里的 copy，到 backward 就变成 sum。</li>
+<li>中间那一段不用通信，是矩阵乘法本身的性质：前一个矩阵按列切，后一个矩阵按行切，各卡各乘各的，最后求和就是完整结果。attention 里按列切 Q、K、V 正好等于按 head 切，每个 head 的 QKᵀ、softmax、乘 V 都在一张卡上做完。</li>
+</ul>
+<h4 id="和-pipeline-parallel-对比">和 pipeline parallel 对比</h4>
+<p>Tensor parallel 的好处正好是 pipeline 的短处：没有 bubble，网络够快就不用等别人，不需要大 batch，实现上包一层就行。坏处是通信量大得多：</p>
+<ul>
+<li>Pipeline：每个 micro-batch 是 bsh，点对点</li>
+<li>Tensor：每层 8bsh·(n−1)/n，而且是 all-reduce</li>
+</ul>
+<p>bsh 就是一个 activation 的大小：batch size b，序列长度 s，隐藏维度 h。8bsh·(n−1)/n 这么拆：</p>
+<ul>
+<li>一层有两个组件，attention 和 MLP。</li>
+<li>每个组件 forward 一次 all-reduce（在 g），backward 一次 all-reduce（在 f）。所以一层一共 2 × 2 = 4 次。</li>
+<li>对大小为 bsh 的张量做一次 ring all-reduce，每张卡要传 2·bsh·(n−1)/n（reduce-scatter 和 all-gather 各 (n−1)/n）。</li>
+<li>4 × 2bsh·(n−1)/n = 8bsh·(n−1)/n。</li>
+</ul>
+<p>(n−1)/n 就是 ring all-reduce 的那个因子：每张卡在 n−1 轮里每轮发 1/n 大小的一块，所以一趟下来每张卡发 (n−1)/n 份。</p>
+<p>所以通信量小的 pipeline 放在跨节点之间，通信量大、而且每层都阻塞计算的 tensor parallel 放在单台机器内的高速互联上。Tensor parallel 一般开到 8，也就是一个节点的 GPU 数。</p>
+<p>注意两个数的口径不一样：8bsh 把 forward 和 backward 都算进去了，pipeline 的 bsh 只算了一个方向。</p>
+<h3 id="sequence-parallel解决-activation-内存">Sequence parallel（解决 activation 内存）</h3>
+<p>到这里讨论的都是参数显存。Tensor 和 pipeline parallel 能让它随卡数线性下降，但显存里还有 activation，而且可以很大。activation 大多是为了反传而留着的中间值，本质上可以重算，只是先放在显存里。</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/17-activation-memory-bars.png" alt="不同规模模型的参数显存和 activation 显存" loading="lazy">
+<figcaption>不同规模模型的参数显存和 activation 显存</figcaption>
+</figure>
+<p><em>Korthikanti et al.&nbsp;2022。蓝色是参数加优化器状态，绿色是 activation，红线是 80 GB。baseline 是只用 tensor parallel。</em></p>
+<h4 id="一层要存多少-activation">一层要存多少 activation</h4>
+<p>什么都不省时，每层要存：</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode latex"><code class="sourceCode latex"><span id="cb7-1"><a href="#cb7-1"></a>sbh<span class="fu">\left</span>(34 + 5<span class="fu">\frac</span>{as}{h}<span class="fu">\right</span>)</span></code></pre></div>
+<p>s 序列长度，b batch 大小，h 隐藏维度，a attention head 数。sbh 就是一个形状为 (b, s, h) 的 activation 张量的元素个数。下面这张图把 34 和 5 逐项拆开：</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/06-activation-memory-per-layer.png" alt="每个算子为反传保留的张量" loading="lazy">
+<figcaption>每个算子为反传保留的张量</figcaption>
+</figure>
+<p><em>每一行是一个算子和它为反传留下的张量。16 位浮点每个元素 2 字节，dropout mask 1 字节。数字来自 Korthikanti et al.&nbsp;2022，自绘。</em></p>
+<ul>
+<li>34 = 两个 LayerNorm 4 + attention 11 + MLP 19。</li>
+<li>5as/h 对应 attention 矩阵。multi-head attention 拆成 a 个 head，每个 head 有一个 s × s 的注意力矩阵，形状是 (b, a, s, s)，所以和 s 的平方有关。5 是三样东西加起来：softmax 输出 2，dropout mask 1，dropout 输出 2。as²b 除以 sbh 就是 as/h。</li>
+</ul>
+<h4 id="tensor-parallel-只能分摊一部分">Tensor parallel 只能分摊一部分</h4>
+<p>只用 tensor parallel 时：</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode latex"><code class="sourceCode latex"><span id="cb8-1"><a href="#cb8-1"></a>sbh<span class="fu">\left</span>(10 + <span class="fu">\frac</span>{24}{t} + 5<span class="fu">\frac</span>{as}{ht}<span class="fu">\right</span>)</span></code></pre></div>
+<p>t 是 tensor parallel 的份数。24 和 attention 矩阵那一项都除以了 t，剩下一个 10 没动。这个 10 是：</p>
+<ul>
+<li>两个 LayerNorm 的输入：4sbh</li>
+<li>两个 dropout 的 mask：2sbh</li>
+<li>attention 和 MLP 的输入（也就是 f 之前的那个 x）：4sbh</li>
+</ul>
+<p>分摊不了的原因在矩阵乘法本身：稠密矩阵的每一个输出都依赖输入的全部 h 维，所以沿 h 切只能切矩阵和它的输出，切不了它的输入。按列切的那个矩阵要求每张卡都拿着完整的 x；按行切出来的 partial sum 求和之后，又是一个完整的 h 维向量，因为下一层的按列切还要用它。block 的输入、LayerNorm（它本身就要在整个 h 上求均值和方差）、dropout 都落在这个位置，只能每张卡各存一份，这就是那个 10。</p>
+<p>它们沿 h 切不开，但对序列里的每个 token 是独立的，所以可以换一个维度，沿 s 切。这就是 sequence parallel。</p>
+<p>这个 10 不随卡数下降，模型越大它越显眼。</p>
+<h4 id="sequence-parallel">Sequence parallel</h4>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/18-sequence-parallel.png" alt="Sequence parallel 和 tensor parallel 交替" loading="lazy">
+<figcaption>Sequence parallel 和 tensor parallel 交替</figcaption>
+</figure>
+<p><em>灰色区域是 tensor parallel，蓝色区域是 sequence parallel。</em></p>
+<p>观察：那 10sbh 对应的算子在序列方向上都是逐位置的，每个 token 各算各的，互不依赖。所以在这些层上把 activation 沿<strong>序列那一维</strong>切成 t 段，每张卡只处理一段 token。</p>
+<p>这张图的记号和前面 Megatron 那张不一样，这里的 g 和 ḡ 分别站在 tensor parallel 区域的入口和出口：</p>
+<ul>
+<li>入口的 g：进入 tensor parallel 区域前需要完整的序列，所以 forward 里是 all-gather。</li>
+<li>出口的 ḡ：本来要做 all-reduce，现在改成 reduce-scatter，求和的同时直接按序列切开。</li>
+<li>backward 里两者对调。</li>
+</ul>
+<p>总通信量没有增加：原来是一次 all-reduce，而 all-reduce = reduce-scatter + all-gather，现在只是把这两半拆开放在了两个位置。又是同一个等价关系，和 ZeRO 用的是一回事。</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/19-activation-memory-table.png" alt="各种配置下每层的 activation 显存" loading="lazy">
+<figcaption>各种配置下每层的 activation 显存</figcaption>
+</figure>
+<p>加上 sequence parallel 之后 34 整个除以了 t。</p>
+<h4 id="selective-activation-recomputation">Selective activation recomputation</h4>
+<p>丢掉的是 5as/h 这一项，也就是注意力分数那一块：QKᵀ、softmax、softmax 之后的 dropout、乘 V。这些中间结果不存，反传时重算一遍。</p>
+<p>挑它的原因是它占的显存大，重算却便宜。QKᵀ 和乘 V 的计算量大约是 4bs²h，整层的矩阵乘法大约是 24bsh²，比值约 s/(6h)。GPT-3 的规模下（s = 2048，h = 12288）只有 3% 左右，而这一段的显存是 5as/h = 80，比 34 大得多。便宜的前提是 s 远小于 h，上下文很长时这笔账就不一定划算了（这个估算是我自己推的，不是论文里的数）。全部重算的话每层只要存 2sbh，但论文里的开销是 30% 到 40%，所以只挑划算的这一段。</p>
+<p>表的最后一行是三者合起来：每层只剩 sbh·34/t，activation 显存也随卡数线性下降了。</p>
+<h3 id="expert-parallelmoe">Expert parallel（MoE）</h3>
+<p>MoE 把 MLP 换成 E 个 expert（E 个独立的 FFN），每个 token 由 gating 决定去哪几个 expert。Expert parallel 的思路：不拆矩阵乘法，而是把不同的 expert 放到不同的卡上，再把 token 的 activation 路由过去。</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/20-expert-parallel.png" alt="MoE 层的 expert parallel" loading="lazy">
+<figcaption>MoE 层的 expert parallel</figcaption>
+</figure>
+<p><em>左边是普通的 MoE 层，右边是把 expert 分到 E 张卡上之后。只有红框里的 MoE 层跨卡，attention 还是各卡算各的。</em></p>
+<p>一个 token 经过 MoE 层的步骤：</p>
+<ol type="1">
+<li><strong>Gating</strong>：在本卡上算出这个 token 该去哪个 expert。</li>
+<li><strong>All-to-all dispatch</strong>：每张卡把自己的 token 发到对应 expert 所在的卡。</li>
+<li><strong>Expert FFN</strong>：每张卡用自己的 expert 处理收到的 token。</li>
+<li><strong>All-to-all combine</strong>：把结果送回 token 原来所在的卡，接着往下算。</li>
+</ol>
+<p>为什么对 expert 层用 EP 而不是 TP：expert 的参数占了大头，但每个 token 只用其中 k 个。那就按 expert 分卡，搬 token，不搬参数，每个矩阵乘法还是完整地在一张卡上做。TP 是把每个 expert 的矩阵都拆开，每个都要 all-reduce，课件的说法是拆矩阵乘法会降低效率。</p>
+<p>传多少：每个 token 的 activation 发出去一次、收回来一次，量级是 k × bsh，backward 再走一遍。和 TP 一样是 activation 大小的量级，所以也需要高带宽，和参数量无关。</p>
+<p>和 TP 本质上的不同在于通信的形状。TP 是形状固定的 all-reduce，每次传多少是确定的。EP 是 all-to-all，谁发给谁、发多少取决于 gating 的结果，是数据相关的。如果 token 都挤到少数几个 expert 上，负载就不均衡。</p>
+<p>MoE 只作用在 MLP 上，attention 用不了 EP。于是两边想要的配置不一样：attention 希望 TP 大，MLP 更想用 EP 而不是 TP。Megatron 的做法是把两组分开设置：attention 用 TP / CP / DP，MLP 用 ETP / EP / EDP。</p>
+<h3 id="context-parallel-ring-attention">Context parallel / ring attention</h3>
+<p>也叫 ring attention。Sequence parallel 只在 LayerNorm 和 dropout 上按序列切，进 attention 之前还是要 all-gather 出完整的序列。序列长到连这一步都放不下时，就让 attention 本身也按序列切：每张卡只拿一段 token，attention 需要的 key 和 value 在卡之间轮转。课上只提了一句，长上下文训练阶段会用到很大的 CP。</p>
+<h2 id="组合策略和真实配置">5. 组合策略和真实配置</h2>
+<p>前面每种并行都是单独讲的，真实训练是把它们叠起来用。这一节先把它们放在一张表里对比，再看怎么组合。</p>
+<h3 id="一张表回顾">一张表回顾</h3>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/23-recap-table.png" alt="各种并行方式的对比表" loading="lazy">
+<figcaption>各种并行方式的对比表</figcaption>
+</figure>
+<p>课件的表列太多，我只留两个问题：省了什么，传什么。</p>
+<table>
+<colgroup>
+<col>
+<col>
+<col>
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>每张卡省了什么</th>
+<th>卡之间传什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DDP / ZeRO-1</td>
+<td>不省参数，ZeRO-1 省优化器状态</td>
+<td>梯度，每步一次，约 O(#params)</td>
+</tr>
+<tr>
+<td>FSDP / ZeRO-3</td>
+<td>参数、梯度、优化器状态都约 1/N</td>
+<td>参数和梯度，比 DDP 多，可以和计算重叠</td>
+</tr>
+<tr>
+<td>Pipeline</td>
+<td>参数约 1/PP</td>
+<td>段之间的 activation，点对点，有 bubble</td>
+</tr>
+<tr>
+<td>Tensor</td>
+<td>被切的权重约 1/TP</td>
+<td>每个 block 都有 activation 大小的 all-reduce，阻塞计算</td>
+</tr>
+<tr>
+<td>Sequence / context</td>
+<td>不省参数，省序列方向的 activation</td>
+<td>序列方向的 activation 或 key、value</td>
+</tr>
+<tr>
+<td>Expert</td>
+<td>每张卡只放一部分 expert</td>
+<td>token 的 activation，all-to-all</td>
+</tr>
+</tbody>
+</table>
+<p>前两行是 data parallel，能线性放大全局 batch。后面几行切的是模型，主要是为了把模型放下。</p>
+<h3 id="什么时候用哪种">什么时候用哪种</h3>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/24-fsdp-vs-tp-batch-size.png" alt="FSDP 和 tensor parallel 随每卡 batch 大小的变化" loading="lazy">
+<figcaption>FSDP 和 tensor parallel 随每卡 batch 大小的变化</figcaption>
+</figure>
+<p><em>来自 How to Scale Your Model（TPU book）。这里的 MP 就是 tensor parallel。纵轴是计算时间除以通信时间，大于 1 才是计算瓶颈。</em></p>
+<p>关键的量是每张卡分到的 batch。</p>
+<ul>
+<li>蓝线（FSDP）随 batch 上升：FSDP 传的是权重，通信量和 batch 无关，而计算量跟着 batch 涨，所以 batch 越大通信越不是问题。</li>
+<li>橙线（MP）是水平的：tensor parallel 传的是 activation，通信量和计算量都跟着 batch 涨，比值不变。</li>
+<li>图里这个配置下：每卡 batch 很小（小于 400）时哪种都是通信瓶颈，中等（400 到 850）时只有 FSDP + MP 混合才行，很大（大于 850）时纯 FSDP 也够了。</li>
+</ul>
+<h3 id="d-4d-parallelism">3D / 4D parallelism</h3>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/25-3d-parallelism.png" alt="Data、pipeline、tensor 三种并行叠在一起" loading="lazy">
+<figcaption>Data、pipeline、tensor 三种并行叠在一起</figcaption>
+</figure>
+<p>课上给的经验规则：</p>
+<ol type="1">
+<li>模型放进显存之前：节点内用 tensor parallel 或 expert parallel，开到一台机器的 GPU 数为止。跨节点用 pipeline parallel，带宽够的话也可以用 ZeRO-3。</li>
+<li>放得下之后：剩下的 GPU 全部用 data parallel。</li>
+<li>batch 太小时：用 gradient accumulation 攒出更大的 batch，换更好的通信效率。</li>
+</ol>
+<p>Narayanan et al.&nbsp;2021 从 1.7B 到 1T 参数的配置正好是这个规则：</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/26-narayanan-configs.png" alt="不同规模模型的并行配置" loading="lazy">
+<figcaption>不同规模模型的并行配置</figcaption>
+</figure>
+<ul>
+<li>Tensor parallel 先加到 8，然后停在 8。</li>
+<li>Pipeline parallel 一直加，直到模型放得下。</li>
+<li>Data parallel 随规模逐渐减小，最大的模型只有 DP = 6。</li>
+</ul>
+<h3 id="真实模型的配置">真实模型的配置</h3>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>DP</th>
+<th>TP / SP</th>
+<th>EP</th>
+<th>PP</th>
+<th>CP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DeepSeek</td>
+<td>??（ZeRO-1）</td>
+<td>1</td>
+<td>8</td>
+<td>16</td>
+<td>??</td>
+</tr>
+<tr>
+<td>DeepSeek v3</td>
+<td>??（ZeRO-1）</td>
+<td>1</td>
+<td>64</td>
+<td>16</td>
+<td>??</td>
+</tr>
+<tr>
+<td>Yi</td>
+<td>??（ZeRO-1）</td>
+<td>&gt;0</td>
+<td>1</td>
+<td>&gt;0</td>
+<td>??</td>
+</tr>
+<tr>
+<td>Llama 3 405B</td>
+<td>128</td>
+<td>8</td>
+<td>0</td>
+<td>16</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Gemma 2</td>
+<td>768</td>
+<td>8</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Mixtral 8x22（Megatron）</td>
+<td>2</td>
+<td>4</td>
+<td>8</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Nemotron 3 120B（长上下文）</td>
+<td>??</td>
+<td>2</td>
+<td>64</td>
+<td>??</td>
+<td>64</td>
+</tr>
+<tr>
+<td>Qwen 3（Megatron）</td>
+<td>??</td>
+<td>2</td>
+<td>32</td>
+<td>8</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p><em>?? 是课件里没有给出的数。</em></p>
+<p>共同规律（课件）：</p>
+<ul>
+<li>TP 一般不超过 8。</li>
+<li>EP 可以开得很大，但不好做。</li>
+<li>长上下文的训练阶段会用很大的 CP。</li>
+</ul>
+<h2 id="参考">参考</h2>
+<ul>
+<li><a href="https://cs336.stanford.edu/">CS336 Spring 2026 Lecture 7、Lecture 8</a>，代码和课件在 <a href="https://github.com/stanford-cs336/lectures">stanford-cs336/lectures</a></li>
+<li><a href="https://arxiv.org/abs/1910.02054">ZeRO</a>（Rajbhandari et al.&nbsp;2019）</li>
+<li><a href="https://arxiv.org/abs/1909.08053">Megatron-LM</a>（Shoeybi et al.&nbsp;2019）和 <a href="https://arxiv.org/abs/2104.04473">PTD-P</a>（Narayanan et al.&nbsp;2021）</li>
+<li><a href="https://arxiv.org/abs/2205.05198">Reducing Activation Recomputation in Large Transformer Models</a>（Korthikanti et al.&nbsp;2022）</li>
+<li><a href="https://arxiv.org/abs/2401.10241">Zero Bubble Pipeline Parallelism</a>（Qi et al.&nbsp;2024）</li>
+<li><a href="https://arxiv.org/abs/1812.06162">An Empirical Model of Large-Batch Training</a>（McCandlish et al.&nbsp;2018）</li>
+<li><a href="https://pytorch.org/tutorials/intermediate/FSDP_tutorial.html">PyTorch FSDP tutorial</a></li>
+</ul>
+</div><div class="tags"><a href="/zh/tags/Distributed-Training/">分布式训练</a><a href="/zh/tags/GPU/">GPU 计算</a><a href="/zh/tags/topic-487b91042c7c/">LLM</a><a href="/zh/tags/topic-08df56550275/">Parallelism</a></div><div class="line reaction"><button id="like">♡ 点赞</button><button id="share">复制链接 ↗</button></div><div class="next"><a href="/zh/2026/02/09/CS336/CS336-Assignment-1-Building-a-Transformer-Language-Model-from-Scratch/"><small>← 上一篇</small>从零构建 Transformer 语言模型（作业 1）</a><span></span></div><section id="comments"><div class="line"><h2>评论</h2></div><div id="gitalk-container" data-key="2642bbc844268788cfdcf1925cae2442" data-client="fb37ffde539166b338d8" data-issue=""></div></section></article><nav class="toc"><details class="toc-root" open><summary>本文目录</summary><div class="outline"></div></details><details open><summary>CS336 · 从零开始构建语言模型</summary><a class="" href="/zh/2025/12/14/CS336/CS336-Lec1-Tokenization/">分词（第 1 讲）</a><a class="" href="/zh/2025/12/15/CS336/CS336-Lec2-PyTorch-Resource-accounting/">PyTorch 与资源核算（第 2 讲）</a><a class="" href="/zh/2025/12/16/CS336/CS336-Lec3-Architectures-Hyperparameters/">架构与超参数（第 3 讲）</a><a class="" href="/zh/2025/12/17/CS336/CS336-Lec4-Mixture-of-Experts/">混合专家模型（第 4 讲）</a><a class="" href="/zh/2026/11/16/CS336/CS336-Lec5-GPUs/">GPU（第 5 讲）</a><a class="" href="/zh/2026/12/06/CS336/CS336-Lec6-Kernels-Triton/">Kernels 与 Triton（第 6 讲）</a><a class="" href="/zh/2026/02/09/CS336/CS336-Assignment-1-Building-a-Transformer-Language-Model-from-Scratch/">从零构建 Transformer 语言模型（作业 1）</a><a class="active" href="/zh/2027/01/01/CS336/CS336-Lec7-8-Parallelism/">Parallelism（第 7–8 讲）</a></details></nav></div></main><footer><section class="last"><span>Still learning. Still building.</span><span id="totals"></span><a href="/zh/feed.xml">RSS</a><button id="up" hidden>↑ 回到顶部</button></section></footer></div>
+
+<dialog id="search"><div class="line"><input id="q" type="search" placeholder="搜索中英文正文、专题和标签"><button data-close>Esc</button></div><div id="results"></div></dialog>
+<dialog id="ask"><div class="line"><strong>问博客</strong><button data-close>✕</button></div><p class="hint">基于已发表文章回答，问题和相关文章片段会发送给模型服务。</p><div class="examples"><button>TinyKV 如何用 Raft 复制日志？</button><button>Triton 如何实现 softmax？</button></div><div id="answers" aria-live="polite"></div><form id="askForm"><input name="question" required minlength="3" maxlength="500" placeholder="输入你的问题"><button class="solid">提问</button></form></dialog>
+<dialog id="zoom"><button data-close>✕</button><img alt=""></dialog></body></html>

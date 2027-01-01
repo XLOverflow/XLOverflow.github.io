@@ -1,4 +1,810 @@
-<?xml version="1.0" encoding="UTF-8"?><search><entry><title>2026 Year in Review</title><url>/2026/12/31/Personal/2026%E5%B9%B4%E5%BA%A6%E6%80%BB%E7%BB%93/</url><content type="html"><![CDATA[<p>Ever since AI came along, I’ve noticed that I rarely write anything in my own words anymore. Documents, reports and the like are almost all AI-generated, and even the little I do write myself gets diluted by “help me polish this.” So, with 2026 drawing to a close, I want to write something looking back on the year. At a time when everyone is rushing ahead “fast,” I also want to take a little time to think about what I did this year, what I gained, and what I still need to do.</p>
+<?xml version="1.0" encoding="UTF-8"?><search><entry><title>CS336 Language Modeling: Parallelism (Lectures 7–8)</title><url>/2027/01/01/CS336/CS336-Lec7-8-Parallelism/</url><content type="html"><![CDATA[<span id="cs336-lec78-parallelism"></span>
+<h2 id="why-multiple-gpus-and-the-communication-primitives">1. Why multiple GPUs, and the communication primitives</h2>
+<p>The previous lecture looked inside a single GPU: how kernel fusion and tiling a matmul reduce memory accesses and give better performance. This lecture widens the view to many GPUs and many nodes, and the concern becomes how to reduce the communication between them. The two lectures are the same idea at two levels: <strong>the bottleneck is moving data, not computing.</strong></p>
+<p>There are two reasons to use more than one GPU:</p>
+<ul>
+<li>The model does not fit. Parameters, gradients, optimizer state and activations together exceed the memory of one card.</li>
+<li>You want to train faster. More GPUs means more FLOPs.</li>
+</ul>
+<h3 id="basic-concepts">Basic concepts</h3>
+<ul>
+<li><strong>rank</strong>: an id assigned to each device taking part in communication, from 0 to world_size − 1.</li>
+<li><strong>world size</strong>: the total number of devices (processes) taking part.</li>
+</ul>
+<p>With 4 GPUs the world size is 4 and the ranks are 0, 1, 2, 3. In code, each process uses its own rank to decide which slice of the data it takes and which card it runs on.</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/02-ranks.png" alt="4 ranks in a row, world size = 4" loading="lazy">
+<figcaption>4 ranks in a row, world size = 4</figcaption>
+</figure>
+<p><em>One rank per device, numbered from 0. Source: CS336 Lecture 7</em></p>
+<h3 id="collective-operations">Collective operations</h3>
+<p><strong>Collective operations</strong> are the basic primitives of distributed programming, and they already appear in the parallel computing literature of the 1980s. “Collective” means you only describe a communication pattern among a group of devices. You do not manage the point-to-point sends yourself, and the layer underneath is free to optimize them.</p>
+<p>The first 4 are the basic operations. The rest are compositions of them, and those are what training actually uses.</p>
+<table>
+<colgroup>
+<col>
+<col>
+<col>
+</colgroup>
+<thead>
+<tr>
+<th>Primitive</th>
+<th>What it does</th>
+<th>Where it is used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>broadcast</td>
+<td>rank 0 copies what it has, unchanged, to everyone</td>
+<td>rank 0 loads a checkpoint and distributes it</td>
+</tr>
+<tr>
+<td>scatter</td>
+<td>rank 0 splits what it has and hands out the pieces, one chunk each</td>
+<td>a stepping stone to reduce-scatter</td>
+</tr>
+<tr>
+<td>gather</td>
+<td>collects what everyone has and gives it to rank 0</td>
+<td>a stepping stone to all-gather</td>
+</tr>
+<tr>
+<td>reduce</td>
+<td>gives what everyone has to rank 0 and applies an operation (sum, min, max)</td>
+<td>a stepping stone to all-reduce</td>
+</tr>
+<tr>
+<td>all-gather</td>
+<td>concatenates what everyone has, and everyone gets a full copy</td>
+<td>with sharded parameters (ZeRO), reassembling the full weight before forward</td>
+</tr>
+<tr>
+<td>reduce-scatter</td>
+<td>sums what everyone has, then splits it, and each rank keeps only the 1/N slice it owns</td>
+<td>aggregating gradients after backward while storing them sharded</td>
+</tr>
+<tr>
+<td>all-reduce</td>
+<td>sums what everyone has, and everyone gets a full copy</td>
+<td>synchronizing gradients after backward in DDP</td>
+</tr>
+<tr>
+<td>all-to-all</td>
+<td>everyone sends a different chunk to everyone else, the most general form</td>
+<td>routing tokens to the GPU that holds their expert in MoE</td>
+</tr>
+</tbody>
+</table>
+<p>The numeric example from the lecture, with 4 ranks:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Input</th>
+<th>After all-reduce</th>
+<th>After reduce-scatter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rank 0</td>
+<td>[0, 1, 2, 3]</td>
+<td>[6, 10, 14, 18]</td>
+<td>[6]</td>
+</tr>
+<tr>
+<td>rank 1</td>
+<td>[1, 2, 3, 4]</td>
+<td>[6, 10, 14, 18]</td>
+<td>[10]</td>
+</tr>
+<tr>
+<td>rank 2</td>
+<td>[2, 3, 4, 5]</td>
+<td>[6, 10, 14, 18]</td>
+<td>[14]</td>
+</tr>
+<tr>
+<td>rank 3</td>
+<td>[3, 4, 5, 6]</td>
+<td>[6, 10, 14, 18]</td>
+<td>[18]</td>
+</tr>
+</tbody>
+</table>
+<p>Run an all-gather on the result of the reduce-scatter and every rank holds [6, 10, 14, 18] again. So <strong>all-reduce = reduce-scatter + all-gather</strong>.</p>
+<h3 id="why-all-reduce-is-split-into-two-steps">Why all-reduce is split into two steps</h3>
+<p>The split spreads the bandwidth load evenly. Say there are N cards and each holds data of size S. The naive approach sends everything to rank 0, sums it there and broadcasts it back. Rank 0’s link then has to carry (N−1)·S in each direction and becomes the bottleneck while the other links sit idle.</p>
+<p>The usual approach is a ring: the cards are arranged in a ring, the data is cut into N chunks, and in each round every card sends one chunk to its neighbor.</p>
+<ul>
+<li>Reduce-scatter phase (N−1 rounds): add while passing. Each chunk travels around the ring like a relay baton, and every card it passes adds its own share. At the end each card holds exactly one chunk that has been fully summed.</li>
+<li>All-gather phase (N−1 rounds): pass without adding, delivering the finished chunks to every card.</li>
+</ul>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/03-ring-all-reduce.png" alt="Ring all-reduce on 3 GPUs, round by round" loading="lazy">
+<figcaption>Ring all-reduce on 3 GPUs, round by round</figcaption>
+</figure>
+<p><em>Ring all-reduce on 3 cards. Follow a single row: a₀ starts at GPU 0, becomes a₀ + a₁ at GPU 1, becomes A at GPU 2, and then A goes around once more to reach every card. (c) is the moment reduce-scatter ends, with exactly one finished chunk on each card.</em></p>
+<p>Each card sends S/N per round, and the two phases take 2(N−1) rounds in total:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode latex"><code class="sourceCode latex"><span id="cb1-1"><a href="#cb1-1"></a><span class="fu">\text</span>{data sent per card} = 2S <span class="fu">\cdot</span> <span class="fu">\frac</span>{N-1}{N} <span class="fu">\approx</span> 2S</span></code></pre></div>
+<p>That is 1.33S for 3 cards, 1.75S for 8 and 1.97S for 64. <strong>Synchronizing gradients once costs about 2 × the parameter count in communication, and that barely changes with the number of cards.</strong> The DDP and ZeRO costs later all use this number. NCCL does not always use a ring (it uses a tree when there are many cards or the messages are small), but the conclusion that each card sends and receives about 2S still holds.</p>
+<p>Once the operation is split, there is a moment in the middle where each card holds only a 1/N slice of the result, and other work can be inserted there. That is exactly what ZeRO/FSDP does, see section 3.</p>
+<blockquote>
+<p><strong>Where I got stuck</strong>: Isn’t splitting it into reduce-scatter plus all-gather an extra step? In DDP, once the gradients are all-reduced every card updates its parameters and that’s it. No more communication is needed afterwards.</p>
+<p>Nothing is added. That all-gather is not new, it is moved out from inside the all-reduce. An all-reduce was always these two halves. DDP just runs them back to back, so you never see the seam. ZeRO delays the second half until after the update, and what it carries changes from gradients to parameters. With 2 cards and the parameters split into halves A and B:</p>
+<ul>
+<li>DDP: reduce-scatter the gradients, then immediately all-gather the gradients. Both cards have the full gradient, each updates all parameters, and each stores a full copy of the optimizer state. No communication after that.</li>
+<li>ZeRO stage 1: stop after the reduce-scatter of the gradients. Card 0 has only the gradient for A, card 1 only the gradient for B. Card 0 updates only A, card 1 updates only B, and each stores half of the optimizer state. Finally all-gather the parameters: card 0 gives the new A to card 1, and card 1 gives the new B to card 0.</li>
+</ul>
+<p>Both sides do one reduce-scatter and one all-gather, so the communication volume is the same. The only difference is whether the all-gather carries gradients from before the update or parameters from after it, and the latter lets each card store only 1/N of the optimizer state.</p>
+</blockquote>
+<h2 id="hardware-and-networking">2. Hardware and networking</h2>
+<p>These primitives eventually run on real links. The farther from the compute units, the slower the link:</p>
+<table>
+<colgroup>
+<col>
+<col>
+<col>
+</colgroup>
+<thead>
+<tr>
+<th>Level</th>
+<th>Link</th>
+<th>Bandwidth</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Inside one card</td>
+<td>L1 cache / shared memory, then HBM</td>
+<td>HBM about 8 TB/s</td>
+</tr>
+<tr>
+<td>Multiple cards in one node</td>
+<td>NVLink, connected to an NVSwitch</td>
+<td>about 1.8 TB/s (NVLink 5.0 on the B200)</td>
+</tr>
+<tr>
+<td>Multiple nodes</td>
+<td>InfiniBand (within a pod), Ethernet (between pods)</td>
+<td>InfiniBand about 0.05 TB/s</td>
+</tr>
+</tbody>
+</table>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/01-gpu-node-overview.png" alt="GPUs inside a node connect to an NVSwitch over NVLink, and nodes connect over InfiniBand or Ethernet" loading="lazy">
+<figcaption>GPUs inside a node connect to an NVSwitch over NVLink, and nodes connect over InfiniBand or Ethernet</figcaption>
+</figure>
+<p><em>The structure of one node. Inside each GPU is the hierarchy from the previous lecture (SMs, L1 and shared memory, L2, HBM). GPUs connect to an NVSwitch over NVLink, and traffic leaves the node over InfiniBand or Ethernet. Source: CS336 Lecture 7</em></p>
+<p>A typical data center setup has 8 GPUs per node and 256 nodes per pod, with several pods in a cluster. Compare that with a home machine: GPUs in the same box talk over the PCIe bus, and different machines talk over Ethernet at only about 200 MB/s.</p>
+<h3 id="bypassing-the-cpu">Bypassing the CPU</h3>
+<ul>
+<li>Ordinary Ethernet sends and receives data through the CPU: copy into the kernel socket buffer, build TCP packets, then copy into the NIC’s buffer.</li>
+<li><strong>RDMA</strong> (Remote Direct Memory Access): one GPU reads and writes another GPU’s memory directly, without going through the CPU.</li>
+<li>InfiniBand supports RDMA. Ordinary Ethernet does not.</li>
+<li><strong>RoCE</strong> (RDMA over Converged Ethernet): lets Ethernet bypass the CPU too. It is cheaper than InfiniBand and somewhat weaker. Meta uses it.</li>
+<li>GB200/GB300 NVL72: all 72 GPUs in a rack sit in one NVLink domain, so the fast region that used to be one node gets bigger.</li>
+</ul>
+<blockquote>
+<p><strong>Where I got stuck</strong>: Why is InfiniBand more stable than Ethernet?</p>
+<p>The lecture only said it is fast (RDMA bypasses the CPU). The stability mostly comes from not dropping packets. InfiniBand uses credit-based flow control: the sender may only send when the receiver has free buffer space, so nothing is dropped even under congestion. Ordinary Ethernet is best-effort. It drops packets when congested and relies on TCP timeouts and retransmission, so latency can suddenly spike. On top of that, skipping the CPU and the kernel means no system calls, copies or interrupt scheduling, so latency is low and predictable. Every training step waits for all cards to finish synchronizing, and the slowest link sets the pace, so jitter hurts more than average bandwidth would suggest. What RoCE does is give Ethernet these two properties.</p>
+</blockquote>
+<h3 id="nccl-and-torch.distributed">NCCL and torch.distributed</h3>
+<p><strong>NCCL</strong> (NVIDIA Collective Communication Library) turns a collective operation into the packets that GPUs actually send and receive. It probes the hardware topology (number of nodes, switches, NVLink or PCIe), optimizes the paths between GPUs, and then launches CUDA kernels to move the data.</p>
+<p><code>torch.distributed</code> is an interface on top of it. The backend can be nccl (GPU) or gloo (CPU):</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1"></a>dist.all_reduce(tensor<span class="op">=</span>data, op<span class="op">=</span>dist.ReduceOp.SUM, async_op<span class="op">=</span><span class="va">False</span>)   <span class="co"># modifies data in place</span></span>
+<span id="cb2-2"><a href="#cb2-2"></a>dist.reduce_scatter_tensor(output<span class="op">=</span>output, <span class="bu">input</span><span class="op">=</span><span class="bu">input</span>, op<span class="op">=</span>dist.ReduceOp.SUM)</span>
+<span id="cb2-3"><a href="#cb2-3"></a>dist.all_gather_into_tensor(output_tensor<span class="op">=</span>output, input_tensor<span class="op">=</span><span class="bu">input</span>)</span></code></pre></div>
+<p><code>async_op=False</code> is synchronous mode: when the line returns, the communication has been queued on the CUDA stream, and any later GPU computation on the same stream that uses the result is queued behind it. But CUDA operations are themselves asynchronous and the CPU does not wait for them to actually finish, so for timing you still need your own <code>torch.cuda.synchronize()</code>. Setting it to <code>True</code> returns a handle immediately, and you call <code>handle.wait()</code> where the result is needed. The point of that is to overlap communication with computation, for example sending the last layer’s gradient off to be synchronized the moment it is computed, while continuing with the earlier layers. The hand-written versions in the lecture all use <code>False</code>.</p>
+<h3 id="measuring-how-fast-the-link-is">Measuring how fast the link is</h3>
+<p>The lecture uses 4 ranks, each with a float32 tensor of 100 × 1024² elements (about 400 MB), runs one all-reduce and times it. Two things to watch when timing:</p>
+<ul>
+<li>Do one warmup run first.</li>
+<li>Before stopping the clock, call <code>torch.cuda.synchronize()</code> (wait for this card’s CUDA kernels to finish) and <code>dist.barrier()</code> (wait for all processes to reach this line).</li>
+</ul>
+<div class="sourceCode" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1"></a>sent_bytes <span class="op">=</span> size_bytes <span class="op">*</span> <span class="dv">2</span> <span class="op">*</span> (world_size <span class="op">-</span> <span class="dv">1</span>)</span>
+<span id="cb3-2"><a href="#cb3-2"></a>total_duration <span class="op">=</span> world_size <span class="op">*</span> duration</span>
+<span id="cb3-3"><a href="#cb3-3"></a>bandwidth <span class="op">=</span> sent_bytes <span class="op">/</span> total_duration      <span class="co"># ≈ 2 * size_bytes / duration</span></span></code></pre></div>
+<p>This is the 2S·(N−1)/N from the previous section. So you measure how long an all-reduce takes, divide the data each card sent by that time, and get the effective bandwidth of the link between cards. With 4 cards each one sends 1.5S, and it only approaches 2S with more cards. The estimate only holds for large messages. For small ones the time is dominated by latency and what you measure is no longer bandwidth. A reduce-scatter moves half the data of an all-reduce and takes half the time, so the measured bandwidth comes out about the same.</p>
+<p>The links differ by factors of tens to hundreds, so for every kind of parallelism below I ask the same question: how much does it have to send, and over which link should that go.</p>
+<h2 id="data-parallel-from-ddp-to-zero">3. Data parallel: from DDP to ZeRO</h2>
+<p>The second half of Lecture 7 hand-writes each of three kinds of parallelism on a deep MLP. The MLP is where most of a Transformer’s compute goes, so it is representative. The three kinds correspond to three directions to cut: data parallel cuts the batch, tensor parallel cuts the width, and pipeline parallel cuts the depth. This section covers data parallel.</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/04-three-ways-to-cut.png" alt="Three ways to cut: the data, the width of each layer, the depth of the layers" loading="lazy">
+<figcaption>Three ways to cut: the data, the width of each layer, the depth of the layers</figcaption>
+</figure>
+<p><em>The orange lines mark the cuts. Left: data parallel splits the batch. Middle: tensor parallel cuts every layer vertically. Right: pipeline parallel divides the layers into an upper and a lower group. Source: CS336 Lecture 7</em></p>
+<h3 id="naive-ddp-cutting-the-batch">Naive DDP (cutting the batch)</h3>
+<p>Each rank takes a slice of the batch (in the lecture, batch size 128 and 4 ranks, 32 examples each), but every rank has <strong>the full parameters and its own optimizer state</strong>. Forward and backward run independently, and the only difference from single-GPU training is one extra step after backward:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1"></a>loss.backward()</span>
+<span id="cb4-2"><a href="#cb4-2"></a></span>
+<span id="cb4-3"><a href="#cb4-3"></a><span class="cf">for</span> param <span class="kw">in</span> params:</span>
+<span id="cb4-4"><a href="#cb4-4"></a>    dist.all_reduce(tensor<span class="op">=</span>param.grad, op<span class="op">=</span>dist.ReduceOp.AVG, async_op<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb4-5"><a href="#cb4-5"></a></span>
+<span id="cb4-6"><a href="#cb4-6"></a>optimizer.step()</span></code></pre></div>
+<ul>
+<li>The loss differs across ranks, because each is computed on its own data.</li>
+<li>After the all-reduce the gradients are identical on every rank.</li>
+<li>The initial parameters are identical and so is the gradient at every step, so the parameters stay in sync.</li>
+</ul>
+<table>
+<colgroup>
+<col>
+<col>
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>How DDP does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Compute</td>
+<td>scales linearly, each card only processes B/N examples</td>
+</tr>
+<tr>
+<td>Communication</td>
+<td>one all-reduce per step, about 2 × the parameter count</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>saves nothing, every card stores all parameters, gradients and optimizer state</td>
+</tr>
+</tbody>
+</table>
+<p>Saving no memory is the problem ZeRO solves next.</p>
+<h3 id="zero">ZeRO</h3>
+<p>First lay out the timeline of one training step. All three stages below are modifications along this timeline:</p>
+<ol type="1">
+<li>forward (each card on its own data)</li>
+<li>compute the loss (local to each card)</li>
+<li>backward (local to each card, from the last layer to the first)</li>
+<li>synchronize gradients across cards</li>
+<li>optimizer step</li>
+</ol>
+<p>The loss needs no communication. The total loss is the average of the per-card losses, and differentiation is linear, so the gradient of the total loss equals the average of the per-card gradients (with the same number of examples per card). Each card computes its own and the gradients are averaged at the end. DDP does one all-reduce at step 4, and then each of the N cards updates all the parameters and gets exactly the same result. The duplication is not only in computation but also in storage: every card keeps a full copy of the optimizer state.</p>
+<p>The memory bill for naive DDP (mixed precision + Adam) is 16 bytes per parameter:</p>
+<ul>
+<li>2: FP16/BF16 parameters</li>
+<li>2: FP16/BF16 gradients</li>
+<li>4: FP32 master weights (the copy that updates are accumulated into)</li>
+<li>4: Adam first moment</li>
+<li>4: Adam second moment</li>
+</ul>
+<p>The last three together are called the optimizer state, written K = 12.</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/07-zero-stages-memory.png" alt="What each card stores in the three ZeRO stages" loading="lazy">
+<figcaption>What each card stores in the three ZeRO stages</figcaption>
+</figure>
+<p><em>Ψ is the parameter count and N_d the number of cards. In the figure Ψ = 7.5B and N_d = 64. Blue is parameters, orange is gradients, green is optimizer state.</em></p>
+<p>The core of ZeRO is splitting these expensive pieces of state (optimizer state, gradients and parameters for stages 1 to 3 in turn) across N devices, so each card stores only 1/N. What makes the split possible is one equivalence:</p>
+<p><strong>all-reduce = reduce-scatter + all-gather</strong></p>
+<p>DDP runs the two steps back to back, and both carry gradients. ZeRO inserts an update between them: use the slice of gradient from the reduce-scatter to update the slice of parameters this card owns, then all-gather the updated parameters to every card.</p>
+<h4 id="stage-1-shard-the-optimizer-state">Stage 1: shard the optimizer state</h4>
+<p>Every card still has the full parameters and gradients. The optimizer state is cut into N segments, each card stores one, and it is only responsible for updating the matching segment of parameters. One training step is:</p>
+<ol type="1">
+<li>forward and backward, exactly as in DDP. Each card ends up with the full local gradient.</li>
+<li><strong>reduce-scatter the gradients</strong>: each card receives only the averaged gradient for its own segment. Communication: 1 × #params.</li>
+<li>Each card uses that gradient segment and its segment of optimizer state to update its segment of parameters.</li>
+<li><strong>all-gather the parameters</strong>: assemble the updated segments back into the full parameters. Communication: 1 × #params.</li>
+</ol>
+<table>
+<colgroup>
+<col>
+<col>
+<col>
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>Naive DDP</th>
+<th>ZeRO stage 1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Primitives</td>
+<td>one all-reduce (gradients)</td>
+<td>reduce-scatter (gradients) + all-gather (parameters)</td>
+</tr>
+<tr>
+<td>Communication</td>
+<td>2 × #params</td>
+<td>2 × #params</td>
+</tr>
+<tr>
+<td>Memory per card</td>
+<td>(4 + K) × #params</td>
+<td>(4 + K/N) × #params</td>
+</tr>
+</tbody>
+</table>
+<p>The total communication is unchanged. Only the second half now carries parameters instead of gradients, so stage 1 comes almost for free on top of DDP.</p>
+<p>Why is the result still identical to a single machine when each card only has one segment of the gradient and one segment of the state? Because the optimizer step is an <strong>elementwise</strong> process: updating parameter i only uses its own g, m and v, and never looks at other parameters.</p>
+<blockquote>
+<p>Correction: at first I thought the reason was that the optimizer’s operations are linear. That is wrong. Adam has squares, square roots and division. What matters is that it is elementwise, not that it is linear. The counterexample is global gradient norm clipping, which looks at the gradients of all parameters and needs one extra scalar synchronized.</p>
+</blockquote>
+<h4 id="stage-2-shard-the-gradients-too">Stage 2: shard the gradients too</h4>
+<p>The difficulty (from the slides): you cannot materialize the full gradient vector, yet every card has to compute the full gradient, because this is data parallel.</p>
+<p>The way out is to synchronize layer by layer. Backward runs from the last layer toward the first, and after each layer:</p>
+<ol type="1">
+<li>The full local gradient for this layer has been computed.</li>
+<li>Immediately reduce-scatter this layer, and each card keeps its own 1/N (already averaged).</li>
+<li>Throw the rest away and move on to the previous layer.</li>
+</ol>
+<p>It can be thrown away because what flows backward through the network is the gradient with respect to the activations, ∂L/∂x. The gradient with respect to the parameters, ∂L/∂W, is a dead end at each layer: once computed, earlier layers never use it. The 1/N that is kept is not for backpropagation either. It is kept for the optimizer step at the end.</p>
+<p>So the full gradient really is computed, but at no moment are the full gradients of all layers stored at once, and when backward finishes each card holds only 1/N. Compared with stage 1 the communication volume is exactly the same (each gradient is still reduce-scattered once, just broken into many small calls), and what is saved is the gradient term in memory.</p>
+<blockquote>
+<p>This was the last part to click for me: stage 1 waits for the whole backward pass to finish and then synchronizes the gradients in one go. Stages 2 and 3 work layer by layer, folding the synchronization into every layer of backward (and for stage 3, of forward as well). The difference is that stage 1 can wait, or can synchronize during backward, but that would only be for speed. Stage 2 has to go layer by layer, otherwise the full gradient accumulates again.</p>
+</blockquote>
+<h4 id="stage-3-fsdp-shard-the-parameters-as-well">Stage 3 (FSDP): shard the parameters as well</h4>
+<p>Now even the parameters are stored as 1/N. But both forward and backward need the full weights of a layer to compute it, so you walk the computation graph layer by layer, fetch a layer’s parameters temporarily when you reach it, and free them as soon as you are done.</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/08-fsdp-baby-version.png" alt="The flow of one FSDP training step" loading="lazy">
+<figcaption>The flow of one FSDP training step</figcaption>
+</figure>
+<p><em>A simplified flow of ZeRO stage 3, from the PyTorch FSDP tutorial. The two rows are two cards.</em></p>
+<ul>
+<li>Forward reaches a layer: all-gather that layer’s parameters, compute the activations, free.</li>
+<li>Backward reaches a layer: all-gather the parameters again, compute the gradients, reduce-scatter the gradients, free.</li>
+</ul>
+<p>The communication is 2 all-gathers plus 1 reduce-scatter, 3 × #params in total. DDP’s all-reduce is 2 × #params, so this is 1.5 times as much.</p>
+<p>Besides the larger volume, communication now sits on the critical path of computation: until the parameters arrive, the layer cannot start. So real implementations rely on two things:</p>
+<ul>
+<li><strong>Incremental</strong>: parameters and gradients are requested and sent on demand and freed right after use.</li>
+<li><strong>Overlap</strong>: the all-gather for the next layer is launched ahead of time while the current layer is computing, hiding communication time inside computation time.</li>
+</ul>
+<p>Activations need no communication in FSDP. They are just intermediate values produced from this card’s data during the forward pass, and other cards have no use for them. Their memory is not reduced either. FSDP only splits up those expensive pieces of state along the procedure. It leaves activations alone, and that is the job of model parallel later on.</p>
+<h4 id="how-big-a-model-fits">How big a model fits</h4>
+<p>The lecture’s example: 8 A100 80G cards, everything in BF16 except the master weights, 12 bytes per parameter (parameters 2, gradients 2, master weights 4, two moments at 2 each).</p>
+<table>
+<colgroup>
+<col>
+<col>
+<col>
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>Bytes per parameter (8 cards)</th>
+<th>Largest model that fits on one 80G card</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline</td>
+<td>12</td>
+<td>6.66 B</td>
+</tr>
+<tr>
+<td>Stage 1</td>
+<td>2 + 2 + (4 + 2 + 2)/8 = 5</td>
+<td>16 B</td>
+</tr>
+<tr>
+<td>Stage 2</td>
+<td>2 + (2 + 4 + 2 + 2)/8 = 3.25</td>
+<td>24.62 B</td>
+</tr>
+<tr>
+<td>Stage 3</td>
+<td>12/8 = 1.5</td>
+<td>53.33 B</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Correction: when I wrote these formulas out myself, I divided only one moment in stage 1 and wrote the numerator of stage 2 as 2 + 4 + 4. What gets divided by N is the whole optimizer state (master weights and both moments, 8 in total), and stage 2 adds the 2 for the gradients, 10 in total.</p>
+</blockquote>
+<p><em>This table only counts parameters, gradients and optimizer state, not activations.</em></p>
+<p>Communication cost: stages 1 and 2 are both 2 × #params, and stage 3 is 3 × #params. Stage 1 is almost free, which is why the lecture says “you might as well always do it”. With stages 2 and 3 the communication moves closer and closer to the computation, needs finer-grained splitting and synchronization, and asks more of the network.</p>
+<h3 id="what-data-parallel-still-leaves-unsolved">What data parallel still leaves unsolved</h3>
+<p>After ZeRO, data parallel still has two problems.</p>
+<p><strong>Problem one: compute scaling.</strong> The number of machines has to be smaller than the batch size, and close to that limit the communication overhead is high. The batch size itself also has diminishing returns.</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/10-batch-size-diminishing-returns.png" alt="Training speed as a function of batch size" loading="lazy">
+<figcaption>Training speed as a function of batch size</figcaption>
+</figure>
+<p><em>From McCandlish et al.&nbsp;2018, An Empirical Model of Large-Batch Training.</em></p>
+<ul>
+<li>Noise scale 𝓑 = tr(Σ) / |G|²: the noise of a single-example gradient divided by the size of the true gradient. It tells you how large the batch must be for the noise to drop to the level of the signal.</li>
+<li>The x-axis is batch size divided by the noise scale, and the y-axis is how much progress one update makes (the optimal step size as a fraction of its maximum, equal to 1 / (1 + 𝓑/B)).</li>
+<li>The point where the ratio is 1 is the dividing line. To its left the batch is still small and growing it scales well: double the batch, double the gain. To its right the gradient is already accurate enough, and the extra computation from a bigger batch does little for the efficiency of each update.</li>
+</ul>
+<p>In data parallel, adding cards means adding batch, so once the batch exceeds the noise scale, more cards no longer make training faster. There is a cap on how many machines can be used effectively, and the task itself sets it.</p>
+<p><strong>Problem two: the model does not fit.</strong> The memory of stages 1 and 2 cannot drop below a constant term (4 bytes per parameter remain in stage 1 and 2 bytes in stage 2, no matter how many cards). Stage 3 can in principle keep going down, but it does not reduce activation memory.</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/27-ptdp-vs-zero3.png" alt="Per-GPU throughput of ZeRO-3 versus PTD-P" loading="lazy">
+<figcaption>Per-GPU throughput of ZeRO-3 versus PTD-P</figcaption>
+</figure>
+<p><em>The experiment from Narayanan et al.&nbsp;2021. PTD-P is the combination of pipeline + tensor + data parallel. As the number of GPUs grows, the per-GPU throughput of ZeRO-3 drops noticeably.</em></p>
+<p>ZeRO-3 already shards the parameters, so why is model parallel still needed? Both ease the problem of a model not fitting on one card, and they differ in two ways:</p>
+<ul>
+<li><strong>What is sent.</strong> ZeRO-3 synchronizes state: parameters and gradients. The communication volume follows the parameter count and has to be paid every step. Model parallel sends activations, and the volume follows the batch and the sequence length.</li>
+<li><strong>What is cut.</strong> In ZeRO-3 every card still computes the whole model. The parameters are only borrowed temporarily and no activation memory is saved. Model parallel cuts the computation itself (by layer is pipeline, by width is tensor), each card computes only part of the model, and only then does activation memory have a chance to go down too.</li>
+</ul>
+<p>Activations take up a sizable part of memory, because many intermediate results have to be kept for the backward pass. How to save on them is covered in the sequence parallel section.</p>
+<h2 id="model-parallel">4. Model parallel</h2>
+<p>Data parallel has gone as far as it can: it cuts the data, and every card still computes the whole model. For the model itself to fit, the model has to be cut. The cuts are the two remaining directions in the figure at the start of section 3: by depth is pipeline, by width is tensor. The way I see it, every method in this section answers the same question: after the cut, what has to travel between cards and how much, which decides whether it belongs on a fast link or a slow one.</p>
+<h3 id="pipeline-parallel-cutting-the-depth">Pipeline parallel (cutting the depth)</h3>
+<p>Each rank takes some of the layers (in the lecture, 4 layers and 2 ranks, 2 layers per rank), and activations are passed down with point-to-point send and recv:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1"></a><span class="cf">for</span> x <span class="kw">in</span> micro_batches:</span>
+<span id="cb5-2"><a href="#cb5-2"></a>    <span class="cf">if</span> rank <span class="op">-</span> <span class="dv">1</span> <span class="op">&gt;=</span> <span class="dv">0</span>:</span>
+<span id="cb5-3"><a href="#cb5-3"></a>        dist.recv(tensor<span class="op">=</span>x, src<span class="op">=</span>rank <span class="op">-</span> <span class="dv">1</span>)     <span class="co"># receive activations from the previous rank</span></span>
+<span id="cb5-4"><a href="#cb5-4"></a></span>
+<span id="cb5-5"><a href="#cb5-5"></a>    <span class="cf">for</span> param <span class="kw">in</span> local_params:                <span class="co"># compute the layers this rank owns</span></span>
+<span id="cb5-6"><a href="#cb5-6"></a>        x <span class="op">=</span> x <span class="op">@</span> param</span>
+<span id="cb5-7"><a href="#cb5-7"></a>        x <span class="op">=</span> F.gelu(x)</span>
+<span id="cb5-8"><a href="#cb5-8"></a></span>
+<span id="cb5-9"><a href="#cb5-9"></a>    <span class="cf">if</span> rank <span class="op">+</span> <span class="dv">1</span> <span class="op">&lt;</span> world_size:</span>
+<span id="cb5-10"><a href="#cb5-10"></a>        dist.send(tensor<span class="op">=</span>x, dst<span class="op">=</span>rank <span class="op">+</span> <span class="dv">1</span>)     <span class="co"># send to the next rank</span></span></code></pre></div>
+<ul>
+<li>This uses send and recv, not a collective operation. Communication only happens between two adjacent ranks.</li>
+<li>The batch is cut into <strong>micro-batches</strong> (128 into 4 of 32 in the lecture) to reduce the <strong>pipeline bubble</strong>, the time GPUs spend waiting idle. Once rank 0 has computed the first micro-batch and sent it off, it can start on the second right away without waiting for the later ranks.</li>
+<li>The lecture’s version does not overlap communication with computation, so the bubble is not actually eliminated.</li>
+</ul>
+<h4 id="the-bubble-and-micro-batches">The bubble and micro-batches</h4>
+<p>The most naive layer-wise parallelism assigns layers to different cards and passes activations and gradients back and forth. The problem is poor utilization: with n cards, each is working only 1/n of the time and spends the rest waiting for backward to come back.</p>
+<p>That is what cutting into micro-batches in the code above is for.</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/12-pipeline-bubble.png" alt="The schedule of pipeline parallel with 4 stages and 4 micro-batches" loading="lazy">
+<figcaption>The schedule of pipeline parallel with 4 stages and 4 micro-batches</figcaption>
+</figure>
+<p><em>Each row is a stage (one card) and time runs left to right. F is forward, B is backward, and the subscript is (stage, micro-batch). An empty cell means that card is waiting, which is the bubble.</em></p>
+<p>The ratio of bubble time to useful compute time is <strong>(n_stages − 1) / n_micro</strong>. To make it small, n_micro has to be much larger than n_stages, which means the batch has to be large enough to cut into that many micro-batches.</p>
+<p>If pipeline looks this bad, why use it at all:</p>
+<p>Compared with DDP it saves memory, since each card stores only its own layers. Compared with FSDP its communication is smaller and simpler: it only passes activations (b × s × h) point to point at the boundary between segments, independent of the parameter count. So my understanding is that pipeline is what you put across nodes: a slow link cannot carry the parameters, but activations are fine. The price is the bubble, which has to be covered by a large batch. The slides put it as trading utilization for communication bandwidth.</p>
+<h4 id="zero-bubble">Zero bubble</h4>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/14-zero-bubble.png" alt="The zero bubble pipeline schedule" loading="lazy">
+<figcaption>The zero bubble pipeline schedule</figcaption>
+</figure>
+<p><em>Qi et al.&nbsp;2024. Top right is the ordinary 1F1B schedule, bottom right are the two handcrafted zero bubble schedules, ZB-H1 and ZB-H2.</em></p>
+<p>The essence is to compute whatever is blocking the chain first and to fill the spare time with computation that is not urgent. Backward is split into two parts:</p>
+<ul>
+<li><strong>B</strong>: the gradient with respect to the input, ∂L/∂x. The previous stage is waiting for it, so it should be computed and sent back as early as possible.</li>
+<li><strong>W</strong>: the gradient with respect to the parameters, ∂L/∂W. It is only needed at the optimizer step, so it can be computed at any time, which makes it ideal for filling the bubble.</li>
+</ul>
+<p>Whether the bubble can be filled completely depends on how long F, B and W each take, and the schedule has to be built from measured times, hence the “(Almost)” in the paper’s title. The bubble sizes given in the paper: (p − 1)(T_F + T_B + T_W) for 1F1B, (p − 1)(T_F + T_B − T_W) for ZB-H1, and (p − 1)(T_F + T_B − 2T_W) for ZB-H2.</p>
+<p>The cost: delaying W means keeping the intermediate results W needs around for longer, so peak memory goes up ((2p − 1)M_B for ZB-H2). Also, the optimizer step originally has all stages synchronize, and that has to be done differently so it does not reintroduce a bubble.</p>
+<h3 id="tensor-parallel-cutting-the-width">Tensor parallel (cutting the width)</h3>
+<p>Each rank takes part of every layer’s weights (in the lecture, width 1024 and 4 ranks, each storing a 1024 × 256 slice), and every rank gets the full input. Each computes one slice of the layer’s output, and an all-gather puts the full activation back together:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1"></a>x <span class="op">=</span> x <span class="op">@</span> params[layer]        <span class="co"># batch_size x local_num_dim, only one slice of the output</span></span>
+<span id="cb6-2"><a href="#cb6-2"></a>x <span class="op">=</span> F.gelu(x)</span>
+<span id="cb6-3"><a href="#cb6-3"></a></span>
+<span id="cb6-4"><a href="#cb6-4"></a>dist.all_gather(tensor_list<span class="op">=</span>activations, tensor<span class="op">=</span>x)</span>
+<span id="cb6-5"><a href="#cb6-5"></a>x <span class="op">=</span> torch.cat(activations, dim<span class="op">=</span><span class="dv">1</span>)     <span class="co"># back to batch_size x num_dim</span></span></code></pre></div>
+<ul>
+<li>Each rank stores only 1/N of the parameters, so parameter memory drops linearly with the number of cards.</li>
+<li>The price is <strong>an all-gather of the activations at every layer</strong>. Communication is very frequent, so it needs a very fast link such as NVLink and only suits the inside of a node.</li>
+</ul>
+<p>The lecture’s code is the simplest way to cut: split every layer by columns, then all-gather. In fact a matmul can be cut in two ways, and they give different things:</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/05-tensor-parallel-column-vs-row.png" alt="Splitting a matrix multiply by columns versus by rows" loading="lazy">
+<figcaption>Splitting a matrix multiply by columns versus by rows</figcaption>
+</figure>
+<p><em>x is a row vector and W has shape input dim × output dim. (a) Split by columns: each card computes one segment of the output, and concatenating them gives the full output. (b) Split by rows: the input has to be split too, each card computes a full-sized partial sum, and adding them gives the full output. My own drawing.</em></p>
+<ul>
+<li><strong>Column split</strong>: every card needs the full input, the outputs are non-overlapping segments, and an all-gather gives the full output.</li>
+<li><strong>Row split</strong>: each card needs only one segment of the input, the outputs are partial sums, and an all-reduce gives the full output.</li>
+</ul>
+<p>The two fit together exactly: the output of a column split is sharded, and the input a row split needs is sharded in the same way. So in the MLP the up-projection is split by columns, the GeLU in the middle is elementwise so each card just applies it to its own slice, the down-projection is split by rows, and <strong>the whole MLP needs only one all-reduce at the end</strong>. This pairing is what Lecture 8 covers (in attention, QKV split by columns and the output projection split by rows).</p>
+<h4 id="how-to-cut-inside-a-transformer-block">How to cut inside a Transformer block</h4>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/15-tensor-parallel-mlp-attention.png" alt="How tensor parallel cuts the MLP and self-attention" loading="lazy">
+<figcaption>How tensor parallel cuts the MLP and self-attention</figcaption>
+</figure>
+<p><em>Megatron-LM (Shoeybi et al.&nbsp;2019). The green f and g mark where communication happens.</em></p>
+<ul>
+<li>Split by columns: the Q, K, V projections and the MLP’s up-projection</li>
+<li>Split by rows: attention’s output projection and the MLP’s down-projection</li>
+<li>One copy on every card: norm, router and so on</li>
+</ul>
+<p>f and g are a pair:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>forward</th>
+<th>backward</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>f (entry)</td>
+<td>nothing, every card already has the full x</td>
+<td>all-reduce</td>
+</tr>
+<tr>
+<td>g (exit)</td>
+<td>all-reduce</td>
+<td>nothing</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>In forward, g does an addition. The second matrix is split by rows, so each card produces a full-sized partial sum, and they have to be summed to get the final output z.</li>
+<li>f needs an all-reduce in backward because x, as the input, flows into the slice of the operation on every card at once, which amounts to being copied several times. Every copy contributes a gradient to x, and the total gradient of x is their sum. A copy in forward becomes a sum in backward.</li>
+<li>The stretch in the middle needs no communication, and that is a property of matrix multiplication itself: split the first matrix by columns and the second by rows, let each card do its own multiplications, and the sum at the end is the full result. In attention, splitting Q, K and V by columns is exactly the same as splitting by heads, so each head’s QKᵀ, softmax and multiplication by V all happen on a single card.</li>
+</ul>
+<h4 id="compared-with-pipeline-parallel">Compared with pipeline parallel</h4>
+<p>The strengths of tensor parallel are exactly pipeline’s weaknesses: there is no bubble, with a fast enough network nobody waits for anybody, no large batch is needed, and the implementation is just a wrapper. The weakness is much more communication:</p>
+<ul>
+<li>Pipeline: bsh per micro-batch, point to point</li>
+<li>Tensor: 8bsh·(n−1)/n per layer, and as an all-reduce</li>
+</ul>
+<p>bsh is just the size of one activation: batch size b, sequence length s, hidden dimension h. The 8bsh·(n−1)/n breaks down like this:</p>
+<ul>
+<li>A layer has two components, attention and the MLP.</li>
+<li>Each component has one all-reduce in forward (at g) and one in backward (at f). So a layer has 2 × 2 = 4 of them.</li>
+<li>One ring all-reduce on a tensor of size bsh has each card send 2·bsh·(n−1)/n ((n−1)/n each for the reduce-scatter and the all-gather).</li>
+<li>4 × 2bsh·(n−1)/n = 8bsh·(n−1)/n.</li>
+</ul>
+<p>The (n−1)/n is the ring all-reduce factor: over n−1 rounds each card sends a chunk of size 1/n per round, so over one pass each card sends (n−1)/n of the data.</p>
+<p>So pipeline, with its small communication volume, goes across nodes, and tensor parallel, with its large volume that also blocks computation at every layer, goes on the fast interconnect inside one machine. Tensor parallel is usually set to at most 8, the number of GPUs in a node.</p>
+<p>Note that the two numbers are not counted the same way: 8bsh includes both forward and backward, while pipeline’s bsh counts only one direction.</p>
+<h3 id="sequence-parallel-dealing-with-activation-memory">Sequence parallel (dealing with activation memory)</h3>
+<p>Everything so far has been about parameter memory. Tensor and pipeline parallel make it drop linearly with the number of cards, but memory also holds activations, and those can be large. Most activations are intermediate values kept for the backward pass. In principle they could be recomputed, and they are simply parked in memory first.</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/17-activation-memory-bars.png" alt="Parameter memory and activation memory for models of different sizes" loading="lazy">
+<figcaption>Parameter memory and activation memory for models of different sizes</figcaption>
+</figure>
+<p><em>Korthikanti et al.&nbsp;2022. Blue is parameters plus optimizer state, green is activations, and the red line is 80 GB. The baseline uses tensor parallel only.</em></p>
+<h4 id="how-much-activation-a-layer-has-to-store">How much activation a layer has to store</h4>
+<p>With no savings at all, each layer stores:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode latex"><code class="sourceCode latex"><span id="cb7-1"><a href="#cb7-1"></a>sbh<span class="fu">\left</span>(34 + 5<span class="fu">\frac</span>{as}{h}<span class="fu">\right</span>)</span></code></pre></div>
+<p>s is the sequence length, b the batch size, h the hidden dimension and a the number of attention heads. sbh is the number of elements in an activation tensor of shape (b, s, h). The figure below breaks the 34 and the 5 down term by term:</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/06-activation-memory-per-layer.png" alt="The tensors each operator keeps for the backward pass" loading="lazy">
+<figcaption>The tensors each operator keeps for the backward pass</figcaption>
+</figure>
+<p><em>Each row is an operator and the tensors it keeps for backward. A 16-bit float takes 2 bytes per element and a dropout mask 1 byte. Numbers from Korthikanti et al.&nbsp;2022, my own drawing.</em></p>
+<ul>
+<li>34 = 4 for the two LayerNorms + 11 for attention + 19 for the MLP.</li>
+<li>5as/h corresponds to the attention matrices. Multi-head attention splits into a heads, each with an s × s attention matrix, for a shape of (b, a, s, s), which is why it is quadratic in s. The 5 is three things added up: 2 for the softmax output, 1 for the dropout mask and 2 for the dropout output. as²b divided by sbh is as/h.</li>
+</ul>
+<h4 id="tensor-parallel-only-spreads-part-of-it">Tensor parallel only spreads part of it</h4>
+<p>With tensor parallel alone:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode latex"><code class="sourceCode latex"><span id="cb8-1"><a href="#cb8-1"></a>sbh<span class="fu">\left</span>(10 + <span class="fu">\frac</span>{24}{t} + 5<span class="fu">\frac</span>{as}{ht}<span class="fu">\right</span>)</span></code></pre></div>
+<p>t is the tensor parallel degree. The 24 and the attention matrix term are both divided by t, and a 10 is left untouched. That 10 is:</p>
+<ul>
+<li>the inputs to the two LayerNorms: 4sbh</li>
+<li>the masks of the two dropouts: 2sbh</li>
+<li>the inputs to attention and the MLP (the x before f): 4sbh</li>
+</ul>
+<p>The reason it cannot be spread lies in matrix multiplication itself: every output of a dense matrix depends on all h dimensions of the input, so cutting along h can only cut the matrix and its output, not its input. The column-split matrix requires every card to hold the full x. And once the partial sums from the row split are added up, the result is again a full h-dimensional vector, because the next layer’s column split needs it. The block’s input, LayerNorm (which itself needs the mean and variance over all of h) and dropout all sit in this position, so each card has to store its own copy, and that is the 10.</p>
+<p>They cannot be cut along h, but they are independent across the tokens of the sequence, so you can switch dimension and cut along s. That is sequence parallel.</p>
+<p>The 10 does not shrink with the number of cards, and the bigger the model, the more it stands out.</p>
+<h4 id="sequence-parallel">Sequence parallel</h4>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/18-sequence-parallel.png" alt="Sequence parallel alternating with tensor parallel" loading="lazy">
+<figcaption>Sequence parallel alternating with tensor parallel</figcaption>
+</figure>
+<p><em>Gray regions are tensor parallel and blue regions are sequence parallel.</em></p>
+<p>The observation: the operators behind that 10sbh are all position-wise along the sequence. Each token is computed on its own with no dependence on the others. So in those layers the activation is cut into t segments along <strong>the sequence dimension</strong>, and each card handles only one segment of tokens.</p>
+<p>The notation in this figure differs from the Megatron one above. Here g and ḡ stand at the entry and the exit of the tensor parallel region:</p>
+<ul>
+<li>g at the entry: the full sequence is needed before entering the tensor parallel region, so in forward it is an all-gather.</li>
+<li>ḡ at the exit: this would have been an all-reduce, and it is now a reduce-scatter, which sums and cuts along the sequence in the same step.</li>
+<li>In backward the two swap roles.</li>
+</ul>
+<p>Total communication does not go up: it used to be one all-reduce, and all-reduce = reduce-scatter + all-gather, so the two halves have just been pulled apart and placed at two positions. It is the same equivalence again, the one ZeRO uses.</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/19-activation-memory-table.png" alt="Per-layer activation memory under each configuration" loading="lazy">
+<figcaption>Per-layer activation memory under each configuration</figcaption>
+</figure>
+<p>With sequence parallel added, the whole 34 is divided by t.</p>
+<h4 id="selective-activation-recomputation">Selective activation recomputation</h4>
+<p>What gets dropped is the 5as/h term, the attention score part: QKᵀ, softmax, the dropout after softmax, and the multiplication by V. These intermediate results are not stored and are recomputed during backward.</p>
+<p>It is picked because it takes a lot of memory and is cheap to recompute. QKᵀ and the multiplication by V cost roughly 4bs²h, the matrix multiplications of the whole layer cost roughly 24bsh², and the ratio is about s/(6h). At GPT-3 scale (s = 2048, h = 12288) that is only about 3%, while the memory of this part is 5as/h = 80, far larger than 34. It is only cheap when s is much smaller than h, and with a very long context the trade may no longer pay off (this estimate is my own derivation, not a number from the paper). Recomputing everything would leave only 2sbh to store per layer, but the overhead in the paper is 30% to 40%, so only the part worth it is picked.</p>
+<p>The last row of the table is the three combined: each layer is left with sbh·34/t, and activation memory now drops linearly with the number of cards too.</p>
+<h3 id="expert-parallel-moe">Expert parallel (MoE)</h3>
+<p>MoE replaces the MLP with E experts (E independent FFNs), and gating decides which experts each token goes to. The idea of expert parallel: instead of splitting the matrix multiplications, put different experts on different cards and route the token activations to them.</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/20-expert-parallel.png" alt="Expert parallel for an MoE layer" loading="lazy">
+<figcaption>Expert parallel for an MoE layer</figcaption>
+</figure>
+<p><em>Left is an ordinary MoE layer, right is after the experts are spread over E cards. Only the MoE layer in the red box crosses cards. Attention is still computed on each card separately.</em></p>
+<p>The steps a token goes through in an MoE layer:</p>
+<ol type="1">
+<li><strong>Gating</strong>: compute, on the local card, which expert this token should go to.</li>
+<li><strong>All-to-all dispatch</strong>: each card sends its tokens to the cards holding the corresponding experts.</li>
+<li><strong>Expert FFN</strong>: each card processes the tokens it received with its own expert.</li>
+<li><strong>All-to-all combine</strong>: send the results back to the card each token came from, and continue from there.</li>
+</ol>
+<p>Why use EP rather than TP for the expert layers: the experts hold most of the parameters, but each token only uses k of them. So you assign experts to cards and move tokens, not parameters, and every matrix multiplication still runs whole on a single card. TP would split every expert’s matrices and need an all-reduce for each, and as the slides put it, splitting the matrix multiplications lowers efficiency.</p>
+<p>How much is sent: each token’s activation goes out once and comes back once, on the order of k × bsh, and backward does it again. Like TP this is on the order of the activation size, so it also needs high bandwidth and is independent of the parameter count.</p>
+<p>The real difference from TP is the shape of the communication. TP is an all-reduce of fixed shape, and how much is sent each time is known in advance. EP is all-to-all: who sends to whom and how much depends on the gating result, so it is data-dependent. If tokens crowd onto a few experts, the load is unbalanced.</p>
+<p>MoE only applies to the MLP, and attention cannot use EP. So the two sides want different configurations: attention wants a large TP, and the MLP would rather use EP than TP. Megatron’s approach is to set the two groups separately: TP / CP / DP for attention, and ETP / EP / EDP for the MLP.</p>
+<h3 id="context-parallel-ring-attention">Context parallel / ring attention</h3>
+<p>Also called ring attention. Sequence parallel only cuts along the sequence at LayerNorm and dropout, and before attention it still has to all-gather the full sequence. When the sequence is too long for even that step to fit, attention itself is cut along the sequence: each card holds only one segment of tokens, and the keys and values attention needs rotate among the cards. The lecture only mentioned it in passing: the long-context phase of training uses a very large CP.</p>
+<h2 id="combination-strategies-and-real-configurations">5. Combination strategies and real configurations</h2>
+<p>Each kind of parallelism above was covered on its own. Real training stacks them. This section first puts them side by side in one table and then looks at how to combine them.</p>
+<h3 id="a-one-table-recap">A one-table recap</h3>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/23-recap-table.png" alt="Comparison table of the kinds of parallelism" loading="lazy">
+<figcaption>Comparison table of the kinds of parallelism</figcaption>
+</figure>
+<p>The slide’s table has too many columns, so I keep only two questions: what is saved, and what is sent.</p>
+<table>
+<colgroup>
+<col>
+<col>
+<col>
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>What each card saves</th>
+<th>What travels between cards</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DDP / ZeRO-1</td>
+<td>no parameter savings, ZeRO-1 saves optimizer state</td>
+<td>gradients, once per step, about O(#params)</td>
+</tr>
+<tr>
+<td>FSDP / ZeRO-3</td>
+<td>parameters, gradients and optimizer state all about 1/N</td>
+<td>parameters and gradients, more than DDP, can overlap with computation</td>
+</tr>
+<tr>
+<td>Pipeline</td>
+<td>parameters about 1/PP</td>
+<td>activations between segments, point to point, with a bubble</td>
+</tr>
+<tr>
+<td>Tensor</td>
+<td>the split weights about 1/TP</td>
+<td>an activation-sized all-reduce in every block, blocking computation</td>
+</tr>
+<tr>
+<td>Sequence / context</td>
+<td>no parameter savings, saves activations along the sequence</td>
+<td>activations, or keys and values, along the sequence</td>
+</tr>
+<tr>
+<td>Expert</td>
+<td>each card holds only some of the experts</td>
+<td>token activations, all-to-all</td>
+</tr>
+</tbody>
+</table>
+<p>The first two rows are data parallel, which scales the global batch linearly. The rows after that cut the model, mainly so that the model fits.</p>
+<h3 id="when-to-use-which">When to use which</h3>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/24-fsdp-vs-tp-batch-size.png" alt="FSDP and tensor parallel as a function of per-card batch size" loading="lazy">
+<figcaption>FSDP and tensor parallel as a function of per-card batch size</figcaption>
+</figure>
+<p><em>From How to Scale Your Model (the TPU book). MP here is tensor parallel. The y-axis is compute time divided by communication time, and only above 1 is it compute-bound.</em></p>
+<p>The key quantity is the batch each card gets.</p>
+<ul>
+<li>The blue line (FSDP) rises with batch: FSDP sends weights, so its communication is independent of the batch while its computation grows with it. The larger the batch, the less communication matters.</li>
+<li>The orange line (MP) is flat: tensor parallel sends activations, so communication and computation both grow with the batch and the ratio stays the same.</li>
+<li>For the configuration in this figure: with a very small per-card batch (below 400) everything is communication-bound, in the middle range (400 to 850) only the FSDP + MP mix works, and with a very large batch (above 850) pure FSDP is enough.</li>
+</ul>
+<h3 id="d-4d-parallelism">3D / 4D parallelism</h3>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/25-3d-parallelism.png" alt="Data, pipeline and tensor parallelism stacked together" loading="lazy">
+<figcaption>Data, pipeline and tensor parallelism stacked together</figcaption>
+</figure>
+<p>The rules of thumb from the lecture:</p>
+<ol type="1">
+<li>Until the model fits in memory: use tensor parallel or expert parallel within a node, up to the number of GPUs in one machine. Across nodes use pipeline parallel, or ZeRO-3 if the bandwidth allows.</li>
+<li>Once it fits: put all remaining GPUs into data parallel.</li>
+<li>When the batch is too small: use gradient accumulation to build up a larger batch in exchange for better communication efficiency.</li>
+</ol>
+<p>The configurations in Narayanan et al.&nbsp;2021, from 1.7B to 1T parameters, follow exactly this rule:</p>
+<figure>
+<img src="https://raw.githubusercontent.com/XLOverflow/blog-image/main/cs336/lec07/26-narayanan-configs.png" alt="Parallel configurations for models of different sizes" loading="lazy">
+<figcaption>Parallel configurations for models of different sizes</figcaption>
+</figure>
+<ul>
+<li>Tensor parallel goes up to 8 first and then stays at 8.</li>
+<li>Pipeline parallel keeps growing until the model fits.</li>
+<li>Data parallel shrinks as the model grows, and the largest model has only DP = 6.</li>
+</ul>
+<h3 id="configurations-of-real-models">Configurations of real models</h3>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>DP</th>
+<th>TP / SP</th>
+<th>EP</th>
+<th>PP</th>
+<th>CP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DeepSeek</td>
+<td>?? (ZeRO-1)</td>
+<td>1</td>
+<td>8</td>
+<td>16</td>
+<td>??</td>
+</tr>
+<tr>
+<td>DeepSeek v3</td>
+<td>?? (ZeRO-1)</td>
+<td>1</td>
+<td>64</td>
+<td>16</td>
+<td>??</td>
+</tr>
+<tr>
+<td>Yi</td>
+<td>?? (ZeRO-1)</td>
+<td>&gt;0</td>
+<td>1</td>
+<td>&gt;0</td>
+<td>??</td>
+</tr>
+<tr>
+<td>Llama 3 405B</td>
+<td>128</td>
+<td>8</td>
+<td>0</td>
+<td>16</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Gemma 2</td>
+<td>768</td>
+<td>8</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Mixtral 8x22 (Megatron)</td>
+<td>2</td>
+<td>4</td>
+<td>8</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Nemotron 3 120B (long context)</td>
+<td>??</td>
+<td>2</td>
+<td>64</td>
+<td>??</td>
+<td>64</td>
+</tr>
+<tr>
+<td>Qwen 3 (Megatron)</td>
+<td>??</td>
+<td>2</td>
+<td>32</td>
+<td>8</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p><em>?? marks numbers the slides do not give.</em></p>
+<p>Common patterns (from the slides):</p>
+<ul>
+<li>TP usually does not exceed 8.</li>
+<li>EP can be set very high, but it is hard to get right.</li>
+<li>The long-context phase of training uses a very large CP.</li>
+</ul>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://cs336.stanford.edu/">CS336 Spring 2026 Lecture 7 and Lecture 8</a>, with code and slides at <a href="https://github.com/stanford-cs336/lectures">stanford-cs336/lectures</a></li>
+<li><a href="https://arxiv.org/abs/1910.02054">ZeRO</a> (Rajbhandari et al.&nbsp;2019)</li>
+<li><a href="https://arxiv.org/abs/1909.08053">Megatron-LM</a> (Shoeybi et al.&nbsp;2019) and <a href="https://arxiv.org/abs/2104.04473">PTD-P</a> (Narayanan et al.&nbsp;2021)</li>
+<li><a href="https://arxiv.org/abs/2205.05198">Reducing Activation Recomputation in Large Transformer Models</a> (Korthikanti et al.&nbsp;2022)</li>
+<li><a href="https://arxiv.org/abs/2401.10241">Zero Bubble Pipeline Parallelism</a> (Qi et al.&nbsp;2024)</li>
+<li><a href="https://arxiv.org/abs/1812.06162">An Empirical Model of Large-Batch Training</a> (McCandlish et al.&nbsp;2018)</li>
+<li><a href="https://pytorch.org/tutorials/intermediate/FSDP_tutorial.html">PyTorch FSDP tutorial</a></li>
+</ul>
+]]></content></entry><entry><title>2026 Year in Review</title><url>/2026/12/31/Personal/2026%E5%B9%B4%E5%BA%A6%E6%80%BB%E7%BB%93/</url><content type="html"><![CDATA[<p>Ever since AI came along, I’ve noticed that I rarely write anything in my own words anymore. Documents, reports and the like are almost all AI-generated, and even the little I do write myself gets diluted by “help me polish this.” So, with 2026 drawing to a close, I want to write something looking back on the year. At a time when everyone is rushing ahead “fast,” I also want to take a little time to think about what I did this year, what I gained, and what I still need to do.</p>
 <h2 id="the-year-month-by-month">The Year, Month by Month</h2>
 <p>Let me start with a simple running account of what I went through this year.</p>
 <p>In <strong>January</strong> I went back to China for a dozen or so days, because I missed home too much. From elementary school through college I had always been close to home and had never really been far away. The loneliness and boredom of being out there by myself, having to bear the solitude alone most of the time, was hard to get through. It was also the first time I understood what it means to be a “游子”, someone living far from home. I still remember how lost I was when I first arrived in the US, and how I would secretly shed a few tears when I was especially homesick. For me, being at home recharges me and gives me the energy to face the pressure ahead. On the flight back, I was calmer than I had been the first time I left home.</p>
