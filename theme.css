@@ -181,7 +181,7 @@ article :is(h1,h2,h3,h4){scroll-margin-top:58px}
 #listening .track span{margin-left:auto;color:var(--quiet)}
 .playlists{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
 #listening>.track:first-of-type img{width:64px;height:64px}
-.cover-fallback{display:grid;place-items:center;width:52px;height:52px;background:var(--tint);color:var(--accent);font:22px var(--sans,system-ui);flex:none}
+.cover-fallback{display:grid;place-items:center;width:52px;height:52px;background:var(--tint);color:var(--accent);font:22px var(--sans);flex:none}
 .primary summary{list-style:none}
 .tools #mode{background-color:var(--paper)}
 #listening .track>div{min-width:0;overflow-wrap:anywhere}
@@ -198,7 +198,7 @@ body[data-layout=focus] .sound:not(.on){display:none}
 :is(h2,h3,h4,h5,h6):hover>.permalink,.permalink:focus-visible{opacity:1}
 .toc .toc-root{margin-top:0;padding:0;border:0}
 .toc .toc-root>summary{color:var(--ink);font-weight:600}
-.outline .outline-row{display:flex;align-items:baseline;gap:0;font:13px/1.4 var(--sans,system-ui)}
+.outline .outline-row{display:flex;align-items:baseline;gap:0;font:13px/1.4 var(--sans)}
 .outline .outline-row button{padding:0;margin:0;font:17px/1 var(--mono);color:var(--quiet);width:18px;flex:none;text-align:center}
 .outline .outline-row button[aria-expanded=true]{transform:rotate(90deg)}
 .outline .outline-row a{flex:1;min-width:0;padding:6px 0}
@@ -260,7 +260,7 @@ header .tools .ask{gap:5px;color:var(--accent);font-weight:550;white-space:nowra
 .tile .plate{aspect-ratio:1.95;object-fit:cover}
 .tile b{font-weight:570}
 .postrow{grid-template-columns:50px minmax(116px,17%) minmax(0,1fr) minmax(0,17%);gap:12px;padding:13px 0}
-.postrow .label{font:13px/1.5 system-ui,sans-serif;color:var(--accent)}
+.postrow .label{font:13px/1.5 var(--sans);color:var(--accent)}
 .postrow small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .postrow b{font-weight:480}
 .years a[aria-current]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
@@ -331,7 +331,7 @@ header .tools #openAsk{border-radius:6px}
  .chapter-tools summary{min-height:34px}
  .reader-settings .reader-controls button{min-height:36px}
 }
-@media(max-width:365px){header .tools{gap:6px}.tools .ask{font-size:12px!important}.brand{gap:4px;font-size:15px}header .tools .sound-toggle,header .tools #find{width:25px}header .tools select#mode{max-width:53px}}
+@media(max-width:365px){header .tools{gap:6px}.tools .ask{font-size:12px!important}.brand{gap:4px;font-size:15px}header .tools .sound-toggle,header .tools #find{width:25px}header .tools select#mode{max-width:62px}}
 
 .reader-settings .reader-controls{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:7px 10px}
 #editFormat{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px;text-align:left;border-radius:0}
@@ -419,7 +419,7 @@ body[data-layout=focus] .margin-lines{display:none}
 .inline-lab>summary{display:flex;align-items:center;gap:14px;padding:17px 19px;cursor:pointer;list-style:none;line-height:1.55;text-align:left}
 .inline-lab>summary::-webkit-details-marker{display:none}
 .inline-lab>summary span{font:12px var(--mono);color:var(--accent);white-space:nowrap}
-.inline-lab>summary strong{font:600 16px/1.5 system-ui,sans-serif;color:var(--ink)}
+.inline-lab>summary strong{font:600 16px/1.5 var(--sans);color:var(--ink)}
 .inline-lab>summary:after{content:'+';font:20px var(--mono);margin-left:auto;color:var(--accent)}
 .inline-lab[open]>summary:after{content:'−'}
 .inline-lab[open]>summary{border-bottom:1px solid var(--line)}
@@ -445,3 +445,16 @@ body[data-layout=focus] .margin-lines{display:none}
 .viewer button:focus-visible{outline:2px solid #fff}
 .viewer .close{top:14px;right:14px}.viewer .wall-prev{left:14px;top:calc(50% - 22px)}.viewer .wall-next{right:14px;top:calc(50% - 22px)}
 @media(prefers-reduced-motion:reduce){.article-body .photo-wall img{transition:none}}
+
+/* Polish: dark surfaces, Chinese tracking, one UI typeface. Mono is for dates, numbers and code. */
+html:has(body.dark){color-scheme:dark}
+.toc{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.dark .plate{filter:invert(.93) hue-rotate(180deg)}
+.dark :where(.tile,.shelves) .plate{border-color:#d3dae4} /* the filter inverts this too */
+.dark .article-body img:not(.photo-wall img){filter:brightness(.84)}
+html:lang(zh) :is(h1,h2,h3,h4,h5,h6,.tile b,.postrow b){letter-spacing:0!important}
+html:lang(en) .read article>h1{letter-spacing:-.028em}
+.crumb,.tools select#mode{font-family:var(--sans)}
+.crumb{font-size:13px}
+.primary .more{font-size:inherit}
+:is(code,pre,kbd),.article-body :is(code,pre){font-variant-ligatures:none} /* keep != and -> as typed */

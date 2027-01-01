@@ -80,7 +80,7 @@ export function joinPlan(build, probe, memory) {
   return { count, fits, possible, io: !possible ? null : fits ? total : 3 * total }
 }
 const css = `
-:host{display:block;container-type:inline-size;line-height:1.55;text-align:left;letter-spacing:normal;font:14px/1.6 system-ui,sans-serif;color:var(--ink);--green:#18755b;--mint:#def4eb;--amber:#a05a19;--sand:#ffefd9;--mono:ui-monospace,monospace}
+:host{display:block;container-type:inline-size;line-height:1.55;text-align:left;letter-spacing:normal;font:14px/1.6 var(--sans);color:var(--ink);--green:#18755b;--mint:#def4eb;--amber:#a05a19;--sand:#ffefd9;--mono:ui-monospace,monospace}
 :host-context(.dark){--green:#86dbb9;--mint:#163b32;--amber:#fac483;--sand:#432f1e}
 *{box-sizing:border-box}button,input{font:inherit;accent-color:var(--accent)}button{color:var(--soft);background:none;border:1px solid transparent;padding:6px 10px;cursor:pointer;line-height:1.5;border-radius:5px}
 button:hover{color:var(--accent);border-color:var(--accent)}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button:disabled{opacity:.38;cursor:default}button[aria-pressed=true]{color:var(--accent);background:var(--tint);font-weight:600}
