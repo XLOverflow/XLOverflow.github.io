@@ -23,7 +23,7 @@ function marginLines(signal){
   previous=now
   for(const {right,ctx,points} of sides){
    ctx.clearRect(0,0,width,height)
-   ctx.strokeStyle=ctx.fillStyle=document.body.classList.contains('dark')?'#86bdff':'#225f95'
+   ctx.strokeStyle=ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--accent')
    ctx.lineWidth=0.85
    const mouse=cursor&&{x:cursor.x-(right?document.documentElement.clientWidth-width:0),y:cursor.y}
    function connect(a,b,r,opacity){
@@ -78,6 +78,154 @@ function marginLines(signal){
  document.documentElement.addEventListener('pointerleave',()=>{cursor=null},{signal})
  signal.addEventListener('abort',()=>{observer.disconnect();layout.disconnect();cancelAnimationFrame(frame);sides.forEach(s=>s.canvas.remove())})
  resize()
+}
+
+// Reading aids: section bar, resume point, read marks, passage actions.
+// Progress lives in this browser only (localStorage 'reading'), keyed by path and shared by both languages.
+const readingKey=pathname=>{try{return decodeURIComponent(pathname).replace(/^\/zh(?=\/)/,'')}catch{return pathname}}
+// Always read through: another tab may have written since this page opened.
+const readingStore={
+ all(){try{const v=JSON.parse(localStorage.getItem('reading'));if(v&&typeof v==='object'&&!Array.isArray(v))return v}catch{}return {}},
+ get(k){const v=this.all();return Object.hasOwn(v,k)?v[k]:null},
+ set(k,v){const next=this.all();if(v)next[k]=v;else delete next[k];try{localStorage.setItem('reading',JSON.stringify(next))}catch{}}
+}
+function readingAids({signal,t,el,a,copy,heads,lang}){
+ const $=s=>document.querySelector(s),store=readingStore
+ const label=h=>[...h.childNodes].filter(n=>!n.classList?.contains('permalink')).map(n=>n.textContent.trim()).filter(Boolean).join(' ')
+ const minutes=n=>t(n+' min left','还剩 '+n+' 分钟')
+
+ // Read marks on every list of posts
+ const mark=()=>{
+  for(const link of document.querySelectorAll('.entry,.postrow,.tile,.sequence a,.toc details:not(.toc-root) a')){
+   const seen=store.get(readingKey(link.pathname))
+   link.classList.toggle('is-read',!!seen?.done)
+   link.title=seen?.done?t('Read','已读'):''
+  }
+  const entries=[...document.querySelectorAll('.entry')],count=$('.featured.compact p')
+  const done=entries.filter(e=>e.classList.contains('is-read')).length
+  if(!entries.length||!count||!done)return
+  let box=$('.course-progress')
+  if(!box){box=el('div',undefined,'course-progress');box.append(el('progress'),el('span'));count.after(box)}
+  box.firstChild.max=entries.length;box.firstChild.value=done
+  box.firstChild.setAttribute('aria-label',t('Course progress','课程进度'))
+  box.lastChild.textContent=t(done+' of '+entries.length+' read','已读 '+done+' / '+entries.length)
+ }
+ mark()
+
+ // Home: one line back into the latest unfinished post
+ const home=$('.week-title')&&$('.featured:not(.compact)')
+ if(home){
+  const last=Object.entries(store.all()).filter(([k,v])=>/^\/20\d\d\//.test(k)&&v&&!v.done&&v.p>.03).sort((x,y)=>y[1].t-x[1].t)[0]
+  if(last){
+   const [key,v]=last,row=el('div',undefined,'resume')
+   const link=a('',(lang==='zh'?'/zh':'')+key.split('/').map(encodeURIComponent).join('/')+'#resume')
+   link.append(el('small',t('Continue reading','继续阅读')),el('b',v.title?.[lang]||v.title?.en||v.title?.zh||''),el('span',minutes(Math.max(1,Math.round(v.m*(1-v.p))))+' →'))
+   const close=el('button','×');close.setAttribute('aria-label',t('Dismiss','不再提示'));close.onclick=()=>{store.set(key,null);row.remove()}
+   row.append(link,close);home.before(row)
+  }
+ }
+
+ const article=$('article[data-writing]'),body=article?.querySelector('.article-body')
+ if(!body)return
+ const key=readingKey(location.pathname),total=Number(article.dataset.min)||1,title=article.querySelector('h1').textContent
+ const saved=store.get(key),wantsResume=location.hash==='#resume'
+ const part=()=>{const r=body.getBoundingClientRect();return Math.min(1,Math.max(0,(innerHeight*.4-r.top)/Math.max(1,r.height)))}
+ const current=()=>heads.findLastIndex(h=>h.getBoundingClientRect().top<130)
+
+ // Return to the last section
+ if(saved&&!saved.done&&saved.h>=0&&heads[saved.h]){
+  const go=()=>heads[saved.h].scrollIntoView({block:'start',behavior:'instant'})
+  if(wantsResume){history.replaceState(history.state,'',location.pathname+location.search);requestAnimationFrame(go);window.mathReady?.then(()=>setTimeout(()=>{if(current()<=saved.h&&scrollY>0)go()},400)).catch(()=>{})}
+  else if(!location.hash){
+   const row=el('div',undefined,'resume in-article'),button=el('button')
+   button.append(el('small',t('You stopped at','上次读到')),el('b',label(heads[saved.h])),el('span',t('Continue ↓','继续 ↓')))
+   button.onclick=()=>{go();row.remove()}
+   const close=el('button','×');close.setAttribute('aria-label',t('Dismiss','关闭'));close.onclick=()=>row.remove()
+   row.append(button,close);article.querySelector('.reader-bar').after(row)
+  }
+ }else if(wantsResume)history.replaceState(history.state,'',location.pathname+location.search)
+
+ // Section bar
+ const bar=el('div',undefined,'read-bar'),inner=el('div',undefined,'wrap'),where=el('button',undefined,'where'),left=el('span','','left'),top=el('button','↑')
+ const name=el('b',title),section=el('span'),menu=el('div',undefined,'read-menu')
+ bar.hidden=menu.hidden=true
+ where.append(name,section);where.setAttribute('aria-expanded','false');where.setAttribute('aria-label',t('Sections','章节目录'))
+ top.setAttribute('aria-label',t('Back to top','回到顶部'));top.onclick=()=>scrollTo(0,0)
+ inner.append(where,left,top,menu);bar.append(inner);document.body.append(bar)
+ signal.addEventListener('abort',()=>bar.remove())
+ const toggle=open=>{
+  menu.hidden=!open;where.setAttribute('aria-expanded',String(open))
+  if(!open)return
+  const at=current()
+  menu.replaceChildren(...heads.flatMap((h,i)=>{
+   if(+h.tagName[1]>3)return []
+   const link=a(label(h),'#'+encodeURIComponent(h.id));link.className='l'+h.tagName[1]
+   if(i===at)link.setAttribute('aria-current','true')
+   link.onclick=()=>toggle(false)
+   return [link]
+  }))
+  menu.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'})
+ }
+ where.onclick=()=>{if(heads.length)toggle(menu.hidden)}
+ document.addEventListener('click',e=>{if(!bar.contains(e.target))toggle(false)},{signal})
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){toggle(false);where.focus()}},{signal})
+
+ // Skipping to the comments is not reading: "done" also needs a few seconds per minute of text.
+ let dwell=0,wait,moved=false
+ const clock=setInterval(()=>{if(!document.hidden)dwell++},1000)
+ const save=()=>{
+  wait=null
+  const p=part(),old=store.get(key)
+  if(!moved||p<.03)return
+  const done=!!old?.done||p>=.97&&dwell>=Math.min(90,total*5)
+  store.set(key,{p:+p.toFixed(3),h:current(),m:total,t:Date.now(),done,title:{...old?.title,[lang]:title}})
+  if(done&&!old?.done)mark()
+ }
+ const onscroll=()=>{
+  const r=body.getBoundingClientRect(),show=article.querySelector('h1').getBoundingClientRect().bottom<0&&r.bottom>60&&document.body.dataset.layout!=='focus'
+  if(bar.hidden===show){bar.hidden=!show;if(!show)toggle(false)}
+  if(show){
+   const i=current();section.textContent=i>=0?label(heads[i]):''
+   left.textContent=minutes(Math.max(1,Math.ceil(total*(1-part()))))
+  }
+  wait??=setTimeout(save,800)
+ }
+ addEventListener('scroll',()=>{moved=true;onscroll()},{passive:true,signal})
+ addEventListener('pagehide',save,{signal})
+ signal.addEventListener('abort',()=>{clearInterval(clock);clearTimeout(wait);save()})
+ onscroll()
+
+ // Selected passage: ask about it, or copy a link that opens right there
+ const pop=el('div',undefined,'passage'),ask=el('button',t('Ask about this','问问这段')),link=el('button',t('Copy link to passage','复制此处链接'))
+ pop.hidden=true;pop.append(ask,link);document.body.append(pop)
+ signal.addEventListener('abort',()=>pop.remove())
+ let text='',timer
+ const place=()=>{
+  const s=getSelection()
+  text=s.toString().replace(/\s+/g,' ').trim()
+  const range=s.rangeCount&&s.getRangeAt(0)
+  if(text.length<4||!range||!body.contains(range.commonAncestorContainer)){pop.hidden=true;return}
+  pop.hidden=false
+  const r=range.getBoundingClientRect(),w=pop.offsetWidth,touch=matchMedia('(pointer:coarse)').matches
+  const above=!touch&&r.top>110
+  pop.style.left=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2))+scrollX+'px'
+  pop.style.top=scrollY+(above?r.top-pop.offsetHeight-8:Math.min(r.bottom+(touch?18:8),innerHeight-60))+'px'
+ }
+ document.addEventListener('selectionchange',()=>{clearTimeout(timer);timer=setTimeout(place,220)},{signal})
+ signal.addEventListener('abort',()=>clearTimeout(timer))
+ pop.onmousedown=e=>e.preventDefault()
+ ask.onclick=()=>{
+  const input=$('#askForm input'),quote=text.length>300?text.slice(0,300)+'…':text
+  pop.hidden=true;$('#ask').showModal()
+  input.value=t(`About “${quote}”: `,`关于「${quote}」：`);input.focus();input.setSelectionRange(input.value.length,input.value.length)
+ }
+ link.onclick=()=>{
+  // Text fragments must start and end on word boundaries; "-" and "," are syntax there.
+  const words=[...new Intl.Segmenter(lang,{granularity:'word'}).segment(text)].map(x=>x.segment)
+  const code=x=>encodeURIComponent(x.trim()).replaceAll('-','%2D')
+  const fragment=text.length<=80&&!/\n/.test(getSelection().toString())?code(text):code(words.slice(0,8).join(''))+','+code(words.slice(-8).join(''))
+  copy(link,location.origin+location.pathname+'#:~:text='+fragment)
+ }
 }
 
 function mountPage(){
@@ -253,23 +401,37 @@ async function results(){
  if(term&&!index){
   index=Promise.all(['/search.xml','/zh/search.xml'].map(async u=>{
    const xml=new DOMParser().parseFromString(await (await fetch(u)).text(),'application/xml')
-   return [...xml.querySelectorAll('entry')].map(n=>n.querySelector('content').textContent.replace(/<[^>]+>/g,' ').toLowerCase())
+   return [...xml.querySelectorAll('entry')].map(n=>n.querySelector('content').textContent.replace(/<[^>]+>/g,' ').replace(/\s+/g,' '))
   }))
  }
  const text=term?await index:null
  if(term!==q.value.trim().toLowerCase())return
  const scored=posts.map((p,i)=>{
   const title=[p.zh.t,p.en.t,p.g,...[p.zh,p.en].flatMap(v=>[...v.tags,...v.sourceTags].map(x=>x[0]))].join(' ').toLowerCase()
-  const rank=!term||title.includes(term)?2:text.some(rows=>rows[i]?.includes(term))?1:0
-  return {p,rank}
+  const rank=!term||title.includes(term)?2:text.some(rows=>rows[i]?.toLowerCase().includes(term))?1:0
+  return {p,rank,i}
  }).filter(x=>x.rank).sort((a,b)=>b.rank-a.rank)
  area.replaceChildren()
- for(const {p} of scored){const n=a('',p[lang].u);n.append(el('small',p.d+' · '+p[lang].cats[0][0]),el('span',p[lang].t));area.append(n)}
+ for(const {p,i} of scored){
+  const n=a('',p[lang].u);n.append(el('small',p.d+' · '+p[lang].cats[0][0]),el('span',p[lang].t))
+  const source=term&&(zh?[1,0]:[0,1]).map(k=>text[k][i]||'').find(x=>x.toLowerCase().includes(term))
+  if(source){
+   const at=source.toLowerCase().indexOf(term),from=Math.max(0,at-36),line=el('em',(from?'…':'')+source.slice(from,at))
+   line.append(el('mark',source.slice(at,at+term.length)),source.slice(at+term.length,at+term.length+90)+'…');n.append(line)
+  }
+  area.append(n)
+ }
  if(!scored.length)area.textContent=t('No results','没有匹配结果')
  }catch{area.textContent=fail}
 }
 $('#find').onclick=()=>{$('#search').showModal();q.focus();results()}
 q.oninput=results
+$('#search').onkeydown=e=>{
+ if(!['ArrowDown','ArrowUp'].includes(e.key))return
+ const rows=all('#results a'),at=rows.indexOf(document.activeElement),next=at+(e.key==='ArrowDown'?1:-1)
+ if(next>=rows.length)return
+ e.preventDefault();(next<0?q:rows[next]).focus()
+}
 document.onkeydown=e=>{
  if(e.key==='Escape'&&!$('dialog[open]')){$('.more').open=false;resetLayout();if(mobileNav.matches)sizeShelf()}
 
@@ -437,6 +599,7 @@ for(const panel of all('details[data-lab]')){
  reveal()
 }
 marginLines(signal)
+readingAids({signal,t,el,a,copy,heads,lang})
 function progress(){
  $('#up').hidden=scrollY<500
  $('#progress').style.width=(id?Math.min(100,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)*100):0)+'%'
